@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RupeeLedger</string>
+    <string name="widget_name">RupeeLedger Quick Add</string>
+    <string name="widget_description">View net worth and spend, and quickly log expenses, income, or transfers.</string>
+    <string name="widget_label_net_worth">NET WORTH</string>
+    <string name="widget_label_today">Today Spend</string>
+    <string name="widget_label_month">Month Spend</string>
+    <string name="widget_zero_amount">₹0.00</string>
+    <string name="widget_btn_expense">+ Expense</string>
+    <string name="widget_btn_income">+ Income</string>
+    <string name="widget_btn_transfer">Transfer</string>
+</resources>
