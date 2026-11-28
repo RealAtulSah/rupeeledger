@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/images/rupeeledger_logo.png" width="220" alt="RupeeLedger Logo" />
+</p>
+
 # RupeeLedger
 
 A production-ready, **100% offline-first Personal Expense Tracker Android app** built with Flutter, Drift (SQLite), Riverpod, and native Kotlin Android integrations.

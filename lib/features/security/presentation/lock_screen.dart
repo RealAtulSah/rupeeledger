@@ -97,17 +97,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             children: [
               const Spacer(),
               Container(
-                width: 56,
-                height: 56,
+                width: 64,
+                height: 64,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: colors.surface,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: colors.border),
                 ),
-                child: Icon(
-                  Icons.lock_outline,
-                  size: 26,
-                  color: colors.textPrimary,
+                child: Image.asset(
+                  'assets/images/rupeeledger_mark.png',
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(height: 18),

@@ -8,6 +8,7 @@ class RupeeScaffoldHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.leading,
     this.trailing,
     this.padding = const EdgeInsets.fromLTRB(
       AppTheme.pageHorizontalPadding,
@@ -20,6 +21,7 @@ class RupeeScaffoldHeader extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+  final Widget? leading;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
   final bool showBottomBorder;
@@ -40,6 +42,10 @@ class RupeeScaffoldHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          if (leading != null) ...[
+            leading!,
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

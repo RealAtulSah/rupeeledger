@@ -42,6 +42,20 @@ class DashboardScreen extends ConsumerWidget {
             RupeeScaffoldHeader(
               title: 'RupeeLedger',
               subtitle: DateHelpers.monthTitle(now),
+              leading: Container(
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Image.asset(
+                  'assets/images/rupeeledger_mark.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
               trailing: OutlinedButton.icon(
                 onPressed: () => context.push(AppRoutes.accounts),
                 icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
