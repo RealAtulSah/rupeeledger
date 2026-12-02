@@ -15,7 +15,9 @@ import 'package:rupeeledger/core/utils/currency_formatter.dart';
 import 'package:rupeeledger/core/utils/date_helpers.dart';
 import 'package:rupeeledger/core/widgets/widgets.dart';
 import 'package:rupeeledger/features/categories/presentation/category_icons.dart';
+import 'package:rupeeledger/features/transactions/data/receipt_ocr_service.dart';
 import 'package:rupeeledger/features/transactions/data/transactions_providers.dart';
+import 'package:rupeeledger/features/transactions/presentation/receipt_ocr_preview_sheet.dart';
 import 'package:rupeeledger/features/transactions/presentation/transaction_widgets.dart';
 import 'package:uuid/uuid.dart';
 
@@ -45,9 +47,11 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   final _tagController = TextEditingController();
 
   late String _type;
+  bool _isTransfer = false;
   String? _accountId;
   String? _toAccountId;
   String? _categoryId;
+  String? _subCategoryId;
   String? _paymentMethod;
   DateTime _occurredAt = DateTime.now();
   final List<String> _tags = [];
@@ -56,6 +60,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   bool _initialized = false;
   bool _loadingExisting = false;
   bool _saving = false;
+  bool _scanningOcr = false;
 
   static const _paymentMethods = ['upi', 'card', 'cash', 'netbanking', 'wallet'];
 
@@ -66,6 +71,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
   void initState() {
     super.initState();
     _type = _normalizeType(widget.initialType);
+    _isTransfer = _type == TransactionTypes.transfer;
     _accountId = widget.initialAccountId;
     if (_isEditing) {
       _loadingExisting = true;
@@ -92,6 +98,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
     if (bundled != null) {
       final tx = bundled.transaction;
       _type = tx.type;
+      _isTransfer = tx.type == TransactionTypes.transfer;
       _amountController.text = formatPaiseForInput(tx.amountPaise);
       _titleController.text = tx.title;
       _merchantController.text = tx.merchant ?? '';
@@ -99,6 +106,7 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
       _accountId = tx.accountId;
       _toAccountId = tx.toAccountId;
       _categoryId = tx.categoryId;
+      _subCategoryId = tx.subCategoryId;
       _paymentMethod = tx.paymentMethod;
       _occurredAt = tx.occurredAt;
       _receiptPath = tx.receiptPath;
@@ -127,12 +135,14 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
     final colors = context.rupeeColors;
     final accountsAsync = ref.watch(accountsProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
+    final subCategoriesAsync = ref.watch(subCategoriesProvider);
     final settingsAsync = ref.watch(appSettingsProvider);
     final existingTags =
         ref.watch(allTransactionTagsProvider).value ?? const <String>[];
 
     final accounts = accountsAsync.value ?? const <Account>[];
     final categories = categoriesAsync.value ?? const <Category>[];
+    final subCategories = subCategoriesAsync.value ?? const <SubCategory>[];
     final defaultAccountId = settingsAsync.value?.defaultAccountId;
 
     // Resolve sensible initial account & category selections once data arrives.
@@ -152,14 +162,32 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
       }
     }
 
+    final isIncomeMode = _type == TransactionTypes.income;
+    final topSelectorType =
+        isIncomeMode ? TransactionTypes.income : TransactionTypes.expense;
     final typeCategories = categories
-        .where((c) => c.type == _type)
+        .where((c) => c.type == topSelectorType)
         .toList(growable: false);
-    if (_type != TransactionTypes.transfer &&
-        _categoryId != null &&
-        !typeCategories.any((c) => c.id == _categoryId)) {
+    if (_type == TransactionTypes.transfer ||
+        (_categoryId != null &&
+            !typeCategories.any((c) => c.id == _categoryId))) {
       _categoryId = null;
+      _subCategoryId = null;
     }
+
+    final categorySubCategories = _categoryId == null
+        ? const <SubCategory>[]
+        : subCategories
+            .where((s) => s.categoryId == _categoryId)
+            .toList(growable: false);
+    if (_subCategoryId != null &&
+        !categorySubCategories.any((s) => s.id == _subCategoryId)) {
+      _subCategoryId = null;
+    }
+
+    final expenseCategories = categories
+        .where((c) => c.type == TransactionTypes.expense)
+        .toList(growable: false);
 
     return Scaffold(
       appBar: AppBar(
@@ -195,20 +223,70 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                     ),
                     children: [
                       _TypeSelector(
-                        selected: _type,
+                        selected: topSelectorType,
                         onChanged: (next) {
                           setState(() {
-                            _type = next;
-                            if (_type == TransactionTypes.transfer) {
+                            if (next == TransactionTypes.income) {
+                              _type = TransactionTypes.income;
+                              _isTransfer = false;
                               _categoryId = null;
-                              final other =
-                                  accounts.where((a) => a.id != _accountId).toList();
-                              _toAccountId =
-                                  other.isNotEmpty ? other.first.id : null;
+                              _subCategoryId = null;
+                            } else if (_type == TransactionTypes.income) {
+                              _type = TransactionTypes.expense;
+                              _isTransfer = false;
+                              _categoryId = null;
+                              _subCategoryId = null;
                             }
                           });
                         },
                       ),
+                      if (!isIncomeMode) ...[
+                        const SizedBox(height: 12),
+                        FlatCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 2,
+                          ),
+                          borderColor:
+                              _isTransfer ? colors.transfer : colors.border,
+                          backgroundColor:
+                              _isTransfer ? colors.transferBg : colors.surface,
+                          child: SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            title: Text(
+                              'Account Transfer (move funds between accounts)',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: _isTransfer
+                                        ? colors.transfer
+                                        : colors.textPrimary,
+                                  ),
+                            ),
+                            value: _isTransfer,
+                            onChanged: (enabled) {
+                              setState(() {
+                                _isTransfer = enabled;
+                                if (enabled) {
+                                  _type = TransactionTypes.transfer;
+                                  _categoryId = null;
+                                  _subCategoryId = null;
+                                  final other = accounts
+                                      .where((a) => a.id != _accountId)
+                                      .toList();
+                                  _toAccountId =
+                                      other.isNotEmpty ? other.first.id : null;
+                                } else {
+                                  _type = TransactionTypes.expense;
+                                }
+                              });
+                            },
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       FlatCard(
                         padding: const EdgeInsets.symmetric(
@@ -262,44 +340,112 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      DropdownButtonFormField<String>(
-                        initialValue: _accountId,
-                        decoration: InputDecoration(
-                          labelText: _type == TransactionTypes.transfer
-                              ? 'From Account'
-                              : 'Account',
+                      if (_type == TransactionTypes.expense) ...[
+                        const SizedBox(height: 12),
+                        FlatCard(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.document_scanner_outlined,
+                                    size: 18,
+                                    color: colors.textPrimary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Scan Bill / Receipt (OCR)',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              if (_scanningOcr)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 8),
+                                  child: LinearProgressIndicator(),
+                                )
+                              else
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () => _scanReceiptWithOcr(
+                                          ImageSource.camera,
+                                          expenseCategories,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.camera_alt_outlined,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Camera'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () => _scanReceiptWithOcr(
+                                          ImageSource.gallery,
+                                          expenseCategories,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.photo_library_outlined,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Gallery'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
                         ),
-                        items: [
-                          for (final acc in accounts)
-                            DropdownMenuItem(
-                              value: acc.id,
-                              child: Text(acc.name),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          if (value == null) return;
-                          setState(() {
-                            _accountId = value;
-                            if (_toAccountId == value) {
-                              final other = accounts
-                                  .where((a) => a.id != value)
-                                  .toList();
-                              _toAccountId =
-                                  other.isNotEmpty ? other.first.id : null;
-                            }
-                          });
-                        },
-                      ),
+                      ],
                       if (_type == TransactionTypes.transfer) ...[
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('from_account_$_accountId'),
+                          initialValue: _accountId,
+                          decoration: const InputDecoration(
+                            labelText: 'From Account',
+                          ),
+                          items: [
+                            for (final acc in accounts)
+                              DropdownMenuItem(
+                                value: acc.id,
+                                child: Text(acc.name),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _accountId = value;
+                              if (_toAccountId == value) {
+                                final other = accounts
+                                    .where((a) => a.id != value)
+                                    .toList();
+                                _toAccountId =
+                                    other.isNotEmpty ? other.first.id : null;
+                              }
+                            });
+                          },
+                        ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
+                          key: ValueKey('to_account_${_accountId}_$_toAccountId'),
                           initialValue: _toAccountId,
                           decoration: const InputDecoration(
                             labelText: 'To Account',
                           ),
                           items: [
-                            for (final acc in accounts.where((a) => a.id != _accountId))
+                            for (final acc
+                                in accounts.where((a) => a.id != _accountId))
                               DropdownMenuItem(
                                 value: acc.id,
                                 child: Text(acc.name),
@@ -320,34 +466,71 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                         ),
                       ],
                       if (_type != TransactionTypes.transfer) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          'Category',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<String?>(
+                          key: ValueKey('category_${_type}_$_categoryId'),
+                          initialValue: _categoryId,
+                          decoration: const InputDecoration(
+                            labelText: 'Category',
+                          ),
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('Select category (optional)'),
+                            ),
                             for (final cat in typeCategories)
-                              ChoiceChip(
-                                avatar: Icon(
-                                  AppIconRegistry.resolve(cat.iconName),
-                                  size: 16,
-                                  color: _categoryId == cat.id
-                                      ? colors.textPrimary
-                                      : colors.textSecondary,
+                              DropdownMenuItem<String?>(
+                                value: cat.id,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      AppIconRegistry.resolve(cat.iconName),
+                                      size: 18,
+                                      color: colors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(cat.name),
+                                  ],
                                 ),
-                                label: Text(cat.name),
-                                selected: _categoryId == cat.id,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    _categoryId = selected ? cat.id : null;
-                                  });
-                                },
                               ),
                           ],
+                          onChanged: (value) {
+                            setState(() {
+                              _categoryId = value;
+                              _subCategoryId = null;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          key: ValueKey('sub_category_${_categoryId}_$_subCategoryId'),
+                          initialValue: _subCategoryId,
+                          decoration: const InputDecoration(
+                            labelText: 'Sub-category',
+                          ),
+                          items: [
+                            DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text(
+                                _categoryId == null
+                                    ? 'Select a category first'
+                                    : (categorySubCategories.isEmpty
+                                        ? 'No sub-categories'
+                                        : 'None (optional)'),
+                              ),
+                            ),
+                            for (final sub in categorySubCategories)
+                              DropdownMenuItem<String?>(
+                                value: sub.id,
+                                child: Text(sub.name),
+                              ),
+                          ],
+                          onChanged:
+                              _categoryId == null || categorySubCategories.isEmpty
+                                  ? null
+                                  : (value) =>
+                                      setState(() => _subCategoryId = value),
                         ),
                       ],
                       const SizedBox(height: 16),
@@ -589,32 +772,101 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
     );
   }
 
+  Future<String?> _pickAndCopyReceipt(ImageSource source) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 1600,
+    );
+    if (picked == null) return null;
+
+    final docsDir = await getApplicationDocumentsDirectory();
+    final receiptsDir = Directory(p.join(docsDir.path, 'receipts'));
+    if (!await receiptsDir.exists()) {
+      await receiptsDir.create(recursive: true);
+    }
+
+    final ext = p.extension(picked.path).isEmpty ? '.jpg' : p.extension(picked.path);
+    final targetPath = p.join(receiptsDir.path, '${const Uuid().v4()}$ext');
+    await File(picked.path).copy(targetPath);
+    return targetPath;
+  }
+
   Future<void> _pickReceipt(ImageSource source) async {
     try {
-      final picker = ImagePicker();
-      final picked = await picker.pickImage(
-        source: source,
-        imageQuality: 85,
-        maxWidth: 1600,
-      );
-      if (picked == null) return;
-
-      final docsDir = await getApplicationDocumentsDirectory();
-      final receiptsDir = Directory(p.join(docsDir.path, 'receipts'));
-      if (!await receiptsDir.exists()) {
-        await receiptsDir.create(recursive: true);
-      }
-
-      final ext = p.extension(picked.path).isEmpty ? '.jpg' : p.extension(picked.path);
-      final targetPath = p.join(receiptsDir.path, '${const Uuid().v4()}$ext');
-      await File(picked.path).copy(targetPath);
-
-      if (!mounted) return;
+      final targetPath = await _pickAndCopyReceipt(source);
+      if (targetPath == null || !mounted) return;
       setState(() => _receiptPath = targetPath);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not attach receipt: $e')),
+      );
+    }
+  }
+
+  Future<void> _scanReceiptWithOcr(
+    ImageSource source,
+    List<Category> expenseCategories,
+  ) async {
+    try {
+      final targetPath = await _pickAndCopyReceipt(source);
+      if (targetPath == null || !mounted) return;
+
+      setState(() => _scanningOcr = true);
+      final ocrResult = await ReceiptOcrService().recognizeImageFile(targetPath);
+      if (!mounted) return;
+      setState(() => _scanningOcr = false);
+
+      final selection = await showReceiptOcrPreviewSheet(
+        context: context,
+        imagePath: targetPath,
+        ocrResult: ocrResult,
+        expenseCategories: expenseCategories,
+      );
+      if (!mounted) return;
+
+      if (selection == null) {
+        try {
+          final file = File(targetPath);
+          if (await file.exists()) {
+            await file.delete();
+          }
+        } catch (_) {}
+        return;
+      }
+
+      setState(() {
+        _receiptPath = targetPath;
+        if (selection.applyExtractedFields) {
+          if (selection.amountPaise != null && selection.amountPaise! > 0) {
+            _amountController.text = formatPaiseForInput(selection.amountPaise!);
+          }
+          if (selection.title != null && selection.title!.trim().isNotEmpty) {
+            _titleController.text = selection.title!.trim();
+          }
+          if (selection.merchant != null &&
+              selection.merchant!.trim().isNotEmpty) {
+            _merchantController.text = selection.merchant!.trim();
+          }
+          if (selection.occurredAt != null) {
+            _occurredAt = selection.occurredAt!;
+          }
+          if (selection.categoryId != null &&
+              expenseCategories.any((c) => c.id == selection.categoryId)) {
+            if (_categoryId != selection.categoryId) {
+              _categoryId = selection.categoryId;
+              _subCategoryId = null;
+            }
+          }
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _scanningOcr = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not scan receipt: $e')),
       );
     }
   }
@@ -706,6 +958,8 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
           accountId: _accountId!,
           toAccountId: _type == TransactionTypes.transfer ? _toAccountId : null,
           categoryId: _type == TransactionTypes.transfer ? null : _categoryId,
+          subCategoryId:
+              _type == TransactionTypes.transfer ? null : _subCategoryId,
           title: title,
           note: note.isEmpty ? null : note,
           merchant:
@@ -722,6 +976,8 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
           accountId: _accountId!,
           toAccountId: _type == TransactionTypes.transfer ? _toAccountId : null,
           categoryId: _type == TransactionTypes.transfer ? null : _categoryId,
+          subCategoryId:
+              _type == TransactionTypes.transfer ? null : _subCategoryId,
           title: title,
           note: note.isEmpty ? null : note,
           merchant:
@@ -811,30 +1067,22 @@ class _TypeSelector extends StatelessWidget {
         Expanded(
           child: _TypeOption(
             label: 'Expense',
+            icon: Icons.remove_circle_outline,
             isSelected: selected == TransactionTypes.expense,
             activeColor: colors.expense,
             activeBg: colors.expenseBg,
             onTap: () => onChanged(TransactionTypes.expense),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Expanded(
           child: _TypeOption(
             label: 'Income',
+            icon: Icons.add_circle_outline,
             isSelected: selected == TransactionTypes.income,
             activeColor: colors.income,
             activeBg: colors.incomeBg,
             onTap: () => onChanged(TransactionTypes.income),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _TypeOption(
-            label: 'Transfer',
-            isSelected: selected == TransactionTypes.transfer,
-            activeColor: colors.transfer,
-            activeBg: colors.transferBg,
-            onTap: () => onChanged(TransactionTypes.transfer),
           ),
         ),
       ],
@@ -845,6 +1093,7 @@ class _TypeSelector extends StatelessWidget {
 class _TypeOption extends StatelessWidget {
   const _TypeOption({
     required this.label,
+    required this.icon,
     required this.isSelected,
     required this.activeColor,
     required this.activeBg,
@@ -852,6 +1101,7 @@ class _TypeOption extends StatelessWidget {
   });
 
   final String label;
+  final IconData icon;
   final bool isSelected;
   final Color activeColor;
   final Color activeBg;
@@ -865,7 +1115,7 @@ class _TypeOption extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       onTap: onTap,
       child: Container(
-        height: 44,
+        height: 54,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected ? activeBg : colors.surface,
@@ -875,13 +1125,24 @@ class _TypeOption extends StatelessWidget {
             width: isSelected ? 1.5 : 1,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? activeColor : colors.textSecondary,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: isSelected ? activeColor : colors.textSecondary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? activeColor : colors.textSecondary,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
+            ),
+          ],
         ),
       ),
     );

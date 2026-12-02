@@ -36,9 +36,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final filteredAsync = ref.watch(filteredTransactionsProvider);
     final accounts = ref.watch(allAccountsProvider).value ?? const <Account>[];
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
+    final subCategories =
+        ref.watch(allSubCategoriesProvider).value ?? const <SubCategory>[];
 
     final accountsById = {for (final a in accounts) a.id: a};
     final categoriesById = {for (final c in categories) c.id: c};
+    final subCategoriesById = {for (final s in subCategories) s.id: s};
 
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -249,6 +252,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                               transaction: item.transaction,
                               accountsById: accountsById,
                               categoriesById: categoriesById,
+                              subCategoriesById: subCategoriesById,
                               tags: item.tags,
                               onTap: () => showTransactionDetailSheet(
                                 context,
@@ -257,6 +261,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                                 tags: item.tags,
                                 accountsById: accountsById,
                                 categoriesById: categoriesById,
+                                subCategoriesById: subCategoriesById,
                               ),
                             ),
                             const SizedBox(height: 8),

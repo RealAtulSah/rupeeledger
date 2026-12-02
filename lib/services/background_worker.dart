@@ -13,6 +13,7 @@ import 'package:rupeeledger/services/notification_service.dart';
 import 'package:workmanager/workmanager.dart';
 
 const String kRupeeLedgerPeriodicTaskName = 'rupeeledger_periodic_check';
+const String kRupeeLedgerProcessSmsTaskName = 'rupeeledger_process_sms';
 
 /// WorkManager entry-point running in a background Dart isolate.
 @pragma('vm:entry-point')
@@ -21,7 +22,11 @@ void callbackDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
     final db = AppDatabase();
     try {
-      await BackgroundWorkerService.runPeriodicChecks(db);
+      if (taskName == kRupeeLedgerProcessSmsTaskName) {
+        await BackgroundWorkerService.processIncomingSms(db);
+      } else {
+        await BackgroundWorkerService.runPeriodicChecks(db);
+      }
       return true;
     } catch (_) {
       return false;
@@ -31,7 +36,7 @@ void callbackDispatcher() {
   });
 }
 
-/// Syncs RupeeLedger balances and spending figures to the Android home-screen
+/// Syncs ₹ledger balances and spending figures to the Android home-screen
 /// `QuickAddWidgetProvider` via `home_widget`.
 class HomeWidgetSyncService {
   const HomeWidgetSyncService();
@@ -128,6 +133,29 @@ class BackgroundWorkerService {
   /// Runs checks immediately inside the active isolate and updates home widget.
   Future<void> syncNow() => runPeriodicChecks(_db, widgetSync: _widgetSync);
 
+  /// Drains SMS buffered by `SmsReceiver`, runs `IndianSmsParser`, queues new
+  /// items into `SmsQueue`, posts a notification for the newest pending item,
+  /// and refreshes the Android home-screen widget.
+  static Future<int> processIncomingSms(
+    AppDatabase db, {
+    HomeWidgetSyncService widgetSync = const HomeWidgetSyncService(),
+    NotificationService? notifications,
+  }) async {
+    final notifier = notifications ?? NotificationService();
+    final settings = await (db.select(db.appSettings)
+          ..where((s) => s.id.equals(1)))
+        .getSingleOrNull();
+
+    final queuedCount = await _drainAndNotifyIncomingSms(
+      db,
+      notifier: notifier,
+      smsAutoDetectEnabled: settings?.smsAutoDetectEnabled ?? true,
+    );
+
+    await widgetSync.syncFromDatabase(db);
+    return queuedCount;
+  }
+
   /// Executes recurring due checks, budget threshold alerts, buffered SMS
   /// ingestion, and home-screen widget synchronization.
   static Future<void> runPeriodicChecks(
@@ -142,26 +170,11 @@ class BackgroundWorkerService {
     final now = DateTime.now();
 
     // 1. Drain any SMS buffered while app was closed.
-    if (settings?.smsAutoDetectEnabled ?? true) {
-      final smsService = SmsPlatformService(db);
-      final buffered = await smsService.drainPendingBackgroundSms();
-      final newlyQueued = await smsService.ingestRawMessages(buffered);
-      if (newlyQueued > 0) {
-        final pending = await (db.select(db.smsQueue)
-              ..where((s) => s.status.equals(SmsStatuses.pending))
-              ..orderBy([(s) => OrderingTerm.desc(s.createdAt)])
-              ..limit(1))
-            .getSingleOrNull();
-        if (pending != null) {
-          await notifier.showDetectedSmsAlert(
-            smsQueueId: pending.id,
-            type: pending.parsedType,
-            amountPaise: pending.parsedAmountPaise,
-            merchant: pending.parsedMerchant,
-          );
-        }
-      }
-    }
+    await _drainAndNotifyIncomingSms(
+      db,
+      notifier: notifier,
+      smsAutoDetectEnabled: settings?.smsAutoDetectEnabled ?? true,
+    );
 
     // 2. Check active recurring rules for auto-post and due reminders.
     final activeRules = await (db.select(db.recurringRules)
@@ -241,6 +254,39 @@ class BackgroundWorkerService {
 
     // 4. Refresh Android home-screen widget data.
     await widgetSync.syncFromDatabase(db);
+  }
+
+  static Future<int> _drainAndNotifyIncomingSms(
+    AppDatabase db, {
+    required NotificationService notifier,
+    required bool smsAutoDetectEnabled,
+  }) async {
+    if (!smsAutoDetectEnabled) return 0;
+
+    final smsService = SmsPlatformService(db);
+    final buffered = await smsService.drainPendingBackgroundSms();
+    final insertedIds = await smsService.ingestRawMessagesReturningIds(buffered);
+    if (insertedIds.isEmpty) return 0;
+
+    final pending = await (db.select(db.smsQueue)
+          ..where((s) => s.status.equals(SmsStatuses.pending))
+          ..orderBy([
+            (s) => OrderingTerm.desc(s.receivedAt),
+            (s) => OrderingTerm.desc(s.createdAt),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+
+    if (pending != null) {
+      await notifier.showDetectedSmsAlert(
+        smsQueueId: pending.id,
+        type: pending.parsedType,
+        amountPaise: pending.parsedAmountPaise,
+        merchant: pending.parsedMerchant,
+      );
+    }
+
+    return insertedIds.length;
   }
 }
 

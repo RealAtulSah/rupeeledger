@@ -1,6 +1,7 @@
 package com.rupeeledger.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Handler
@@ -21,6 +22,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val SMS_METHOD_CHANNEL = "com.rupeeledger.app/sms_methods"
         private const val SMS_EVENT_CHANNEL = "com.rupeeledger.app/sms_events"
         private const val SECURITY_METHOD_CHANNEL = "com.rupeeledger.app/security"
+        private const val LAUNCHER_METHOD_CHANNEL = "com.rupeeledger.app/launcher"
         private const val SMS_PERMISSION_REQUEST_CODE = 4201
     }
 
@@ -107,6 +109,34 @@ class MainActivity : FlutterFragmentActivity() {
                             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                         }
                         result.success(true)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(messenger, LAUNCHER_METHOD_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "openUrl" -> {
+                    val url = (call.argument<String>("url") ?: (call.arguments as? String))?.trim()
+                    if (url.isNullOrEmpty()) {
+                        result.error("INVALID_URL", "URL must not be empty", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val uri = Uri.parse(url)
+                        val scheme = uri.scheme?.lowercase()
+                        if (scheme != "http" && scheme != "https") {
+                            result.error("INVALID_URL", "Unsupported URL scheme", null)
+                            return@setMethodCallHandler
+                        }
+                        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                            addCategory(Intent.CATEGORY_BROWSABLE)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("LAUNCH_FAILED", e.message ?: "Unable to open URL", null)
                     }
                 }
                 else -> result.notImplemented()

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rupeeledger/core/database/app_database.dart';
@@ -11,7 +13,14 @@ import 'package:rupeeledger/features/sms_inbox/data/sms_platform_service.dart';
 
 /// On-device Indian bank & UPI SMS detection queue with 1-tap approval.
 class SmsInboxScreen extends ConsumerStatefulWidget {
-  const SmsInboxScreen({super.key});
+  const SmsInboxScreen({
+    super.key,
+    this.initialAction,
+    this.focusSmsId,
+  });
+
+  final String? initialAction;
+  final String? focusSmsId;
 
   @override
   ConsumerState<SmsInboxScreen> createState() => _SmsInboxScreenState();
@@ -19,6 +28,163 @@ class SmsInboxScreen extends ConsumerStatefulWidget {
 
 class _SmsInboxScreenState extends ConsumerState<SmsInboxScreen> {
   int _selectedTab = 0; // 0 = Pending, 1 = History
+  bool _bufferDrainComplete = true;
+  bool _handledInitialRouteIntent = false;
+  bool _sheetOpen = false;
+  String? _highlightedSmsId;
+
+  bool get _hasRouteIntent =>
+      (widget.initialAction != null && widget.initialAction!.isNotEmpty) ||
+      (widget.focusSmsId != null && widget.focusSmsId!.isNotEmpty);
+
+  @override
+  void initState() {
+    super.initState();
+    _highlightedSmsId = widget.focusSmsId;
+    if (_hasRouteIntent) {
+      _bufferDrainComplete = false;
+      Future.microtask(_drainOnEntry);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SmsInboxScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialAction != widget.initialAction ||
+        oldWidget.focusSmsId != widget.focusSmsId) {
+      _highlightedSmsId = widget.focusSmsId;
+      _handledInitialRouteIntent = false;
+      if (_hasRouteIntent) {
+        _bufferDrainComplete = false;
+        Future.microtask(_drainOnEntry);
+      }
+    }
+  }
+
+  Future<void> _drainOnEntry() async {
+    try {
+      await ref.read(smsInboxControllerProvider.notifier).drainBackgroundBuffer();
+    } finally {
+      if (mounted) {
+        setState(() => _bufferDrainComplete = true);
+      }
+    }
+  }
+
+  void _maybeHandleInitialIntent({
+    required List<SmsQueueData> pendingItems,
+    required List<Account> accounts,
+    required List<Category> categories,
+    required List<SubCategory> subCategories,
+  }) {
+    if (!_hasRouteIntent || !_bufferDrainComplete || _handledInitialRouteIntent) {
+      return;
+    }
+
+    if (pendingItems.isEmpty) {
+      return;
+    }
+
+    SmsQueueData? target;
+    if (widget.focusSmsId != null && widget.focusSmsId!.isNotEmpty) {
+      target =
+          pendingItems.where((i) => i.id == widget.focusSmsId).firstOrNull;
+    }
+
+    final shouldApproveLatest = widget.initialAction == 'approveLatest';
+    if (shouldApproveLatest) {
+      target ??= pendingItems.first;
+    }
+
+    if (target == null) return;
+
+    final resolvedTarget = target;
+    _handledInitialRouteIntent = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _highlightedSmsId = resolvedTarget.id);
+      if (shouldApproveLatest && !_sheetOpen) {
+        _openApproveSheet(
+          item: resolvedTarget,
+          accounts: accounts,
+          categories: categories,
+          subCategories: subCategories,
+        );
+      }
+    });
+  }
+
+  Future<void> _openApproveSheet({
+    required SmsQueueData item,
+    required List<Account> accounts,
+    required List<Category> categories,
+    required List<SubCategory> subCategories,
+  }) async {
+    if (_sheetOpen || !mounted) return;
+    _sheetOpen = true;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => _SmsApproveSheet(
+          item: item,
+          accounts: accounts,
+          categories: categories,
+          subCategories: subCategories,
+          onApprove: ({
+            required String? accountId,
+            required String? categoryId,
+            required String? subCategoryId,
+            required String title,
+          }) =>
+              _approveItem(
+            item: item,
+            accountId: accountId,
+            categoryId: categoryId,
+            subCategoryId: subCategoryId,
+            title: title,
+          ),
+          onDismiss: () => _dismissItem(item),
+        ),
+      );
+    } finally {
+      _sheetOpen = false;
+    }
+  }
+
+  Future<bool> _approveItem({
+    required SmsQueueData item,
+    required String? accountId,
+    required String? categoryId,
+    required String? subCategoryId,
+    required String title,
+  }) async {
+    try {
+      await ref.read(ledgerServiceProvider).approveSmsItem(
+            smsQueueId: item.id,
+            accountId: accountId,
+            categoryId: categoryId,
+            subCategoryId: subCategoryId,
+            title: title,
+          );
+      if (mounted) {
+        _showSnack(context, 'Added "$title" to ledger.');
+      }
+      return true;
+    } catch (e) {
+      if (mounted) {
+        _showSnack(context, 'Failed to approve: $e');
+      }
+      return false;
+    }
+  }
+
+  Future<void> _dismissItem(SmsQueueData item) async {
+    await ref.read(smsPlatformServiceProvider).dismissSmsItem(item.id);
+    if (mounted) {
+      _showSnack(context, 'SMS alert dismissed.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,8 +195,20 @@ class _SmsInboxScreenState extends ConsumerState<SmsInboxScreen> {
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <Category>[];
+    final subCategories =
+        ref.watch(subCategoriesProvider).value ?? const <SubCategory>[];
 
-    final pendingCount = pendingAsync.value?.length ?? 0;
+    final pendingItems = pendingAsync.value;
+    if (pendingItems != null) {
+      _maybeHandleInitialIntent(
+        pendingItems: pendingItems,
+        accounts: accounts,
+        categories: categories,
+        subCategories: subCategories,
+      );
+    }
+
+    final pendingCount = pendingItems?.length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -175,45 +353,34 @@ class _SmsInboxScreenState extends ConsumerState<SmsInboxScreen> {
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final item = items[index];
+                          final isHighlighted = _highlightedSmsId == item.id;
                           return _PendingSmsCard(
                             key: ValueKey(item.id),
                             item: item,
                             accounts: accounts,
                             categories: categories,
+                            subCategories: subCategories,
+                            isHighlighted: isHighlighted,
+                            onOpenSheet: () => _openApproveSheet(
+                              item: item,
+                              accounts: accounts,
+                              categories: categories,
+                              subCategories: subCategories,
+                            ),
                             onApprove: ({
                               required String? accountId,
                               required String? categoryId,
+                              required String? subCategoryId,
                               required String title,
-                            }) async {
-                              try {
-                                await ref
-                                    .read(ledgerServiceProvider)
-                                    .approveSmsItem(
-                                      smsQueueId: item.id,
-                                      accountId: accountId,
-                                      categoryId: categoryId,
-                                      title: title,
-                                    );
-                                if (context.mounted) {
-                                  _showSnack(
-                                    context,
-                                    'Added "$title" to ledger.',
-                                  );
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  _showSnack(context, 'Failed to approve: $e');
-                                }
-                              }
-                            },
-                            onDismiss: () async {
-                              await ref
-                                  .read(smsPlatformServiceProvider)
-                                  .dismissSmsItem(item.id);
-                              if (context.mounted) {
-                                _showSnack(context, 'SMS alert dismissed.');
-                              }
-                            },
+                            }) =>
+                                _approveItem(
+                              item: item,
+                              accountId: accountId,
+                              categoryId: categoryId,
+                              subCategoryId: subCategoryId,
+                              title: title,
+                            ),
+                            onDismiss: () => _dismissItem(item),
                           );
                         },
                       );
@@ -418,12 +585,22 @@ class _TabButton extends StatelessWidget {
   }
 }
 
+typedef _SmsApproveCallback = Future<bool> Function({
+  required String? accountId,
+  required String? categoryId,
+  required String? subCategoryId,
+  required String title,
+});
+
 class _PendingSmsCard extends StatefulWidget {
   const _PendingSmsCard({
     super.key,
     required this.item,
     required this.accounts,
     required this.categories,
+    required this.subCategories,
+    required this.isHighlighted,
+    required this.onOpenSheet,
     required this.onApprove,
     required this.onDismiss,
   });
@@ -431,11 +608,10 @@ class _PendingSmsCard extends StatefulWidget {
   final SmsQueueData item;
   final List<Account> accounts;
   final List<Category> categories;
-  final Future<void> Function({
-    required String? accountId,
-    required String? categoryId,
-    required String title,
-  }) onApprove;
+  final List<SubCategory> subCategories;
+  final bool isHighlighted;
+  final VoidCallback onOpenSheet;
+  final _SmsApproveCallback onApprove;
   final Future<void> Function() onDismiss;
 
   @override
@@ -446,6 +622,7 @@ class _PendingSmsCardState extends State<_PendingSmsCard> {
   late final TextEditingController _titleController;
   String? _selectedAccountId;
   String? _selectedCategoryId;
+  String? _selectedSubCategoryId;
   bool _showRawBody = false;
   bool _isSubmitting = false;
 
@@ -457,6 +634,7 @@ class _PendingSmsCardState extends State<_PendingSmsCard> {
     );
     _selectedAccountId = widget.item.suggestedAccountId;
     _selectedCategoryId = widget.item.suggestedCategoryId;
+    _selectedSubCategoryId = widget.item.subCategoryId;
   }
 
   @override
@@ -479,21 +657,9 @@ class _PendingSmsCardState extends State<_PendingSmsCard> {
     final textTheme = Theme.of(context).textTheme;
     final isIncome = widget.item.parsedType == TransactionTypes.income;
 
-    final filteredCategories = widget.categories
-        .where((c) => c.type == widget.item.parsedType)
-        .toList();
-
-    final validAccountId = widget.accounts.any((a) => a.id == _selectedAccountId)
-        ? _selectedAccountId
-        : (widget.accounts.isNotEmpty ? widget.accounts.first.id : null);
-
-    final validCategoryId =
-        filteredCategories.any((c) => c.id == _selectedCategoryId)
-            ? _selectedCategoryId
-            : (filteredCategories.isNotEmpty ? filteredCategories.first.id : null);
-
     return FlatCard(
       padding: const EdgeInsets.all(14),
+      borderColor: widget.isHighlighted ? colors.accent : colors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -520,7 +686,19 @@ class _PendingSmsCardState extends State<_PendingSmsCard> {
                 widget.item.parsedAmountPaise,
                 tone: isIncome ? SemanticTone.income : SemanticTone.expense,
                 showSign: true,
-                style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                style:
+                    textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Open review sheet',
+                visualDensity: VisualDensity.compact,
+                onPressed: widget.onOpenSheet,
+                icon: Icon(
+                  Icons.open_in_new,
+                  size: 16,
+                  color: colors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -530,151 +708,461 @@ class _PendingSmsCardState extends State<_PendingSmsCard> {
             style: textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _titleController,
-            decoration: const InputDecoration(
-              labelText: 'Title / Merchant',
-              isDense: true,
-            ),
-            textInputAction: TextInputAction.done,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: validAccountId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Account',
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final acc in widget.accounts)
-                      DropdownMenuItem<String>(
-                        value: acc.id,
-                        child: Text(
-                          acc.lastFour != null
-                              ? '${acc.name} (••${acc.lastFour})'
-                              : acc.name,
-                          overflow: TextOverflow.ellipsis,
+          _SmsApprovalFormFields(
+            item: widget.item,
+            titleController: _titleController,
+            accounts: widget.accounts,
+            categories: widget.categories,
+            subCategories: widget.subCategories,
+            selectedAccountId: _selectedAccountId,
+            selectedCategoryId: _selectedCategoryId,
+            selectedSubCategoryId: _selectedSubCategoryId,
+            showRawBody: _showRawBody,
+            onAccountChanged: (val) =>
+                setState(() => _selectedAccountId = val),
+            onCategoryChanged: (val) => setState(() {
+              _selectedCategoryId = val;
+              _selectedSubCategoryId = null;
+            }),
+            onSubCategoryChanged: (val) =>
+                setState(() => _selectedSubCategoryId = val),
+            onToggleRawBody: () =>
+                setState(() => _showRawBody = !_showRawBody),
+            onActionButtonsBuilder: (validAccountId, validCategoryId,
+                    validSubCategoryId) =>
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () async {
+                                setState(() => _isSubmitting = true);
+                                await widget.onDismiss();
+                                if (mounted) {
+                                  setState(() => _isSubmitting = false);
+                                }
+                              },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 42),
                         ),
+                        child: const Text('Dismiss'),
                       ),
-                  ],
-                  onChanged: (val) => setState(() => _selectedAccountId = val),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: validCategoryId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Category',
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final cat in filteredCategories)
-                      DropdownMenuItem<String>(
-                        value: cat.id,
-                        child: Text(
-                          cat.name,
-                          overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton.icon(
+                        onPressed: _isSubmitting || validAccountId == null
+                            ? null
+                            : () async {
+                                setState(() => _isSubmitting = true);
+                                final cleanTitle =
+                                    _titleController.text.trim();
+                                await widget.onApprove(
+                                  accountId: validAccountId,
+                                  categoryId: validCategoryId,
+                                  subCategoryId: validSubCategoryId,
+                                  title: cleanTitle.isEmpty
+                                      ? (widget.item.parsedMerchant ??
+                                          'Bank / UPI SMS')
+                                      : cleanTitle,
+                                );
+                                if (mounted) {
+                                  setState(() => _isSubmitting = false);
+                                }
+                              },
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 42),
                         ),
+                        icon: const Icon(Icons.check, size: 18),
+                        label: const Text('Approve'),
                       ),
+                    ),
                   ],
-                  onChanged: (val) => setState(() => _selectedCategoryId = val),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: () => setState(() => _showRawBody = !_showRawBody),
-            borderRadius: BorderRadius.circular(6),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Icon(
-                    _showRawBody
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    size: 16,
-                    color: colors.textSecondary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _showRawBody ? 'Hide SMS text' : 'View original SMS',
-                    style: textTheme.labelSmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_showRawBody) ...[
-            const SizedBox(height: 6),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: colors.background,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: colors.border),
-              ),
-              child: Text(
-                widget.item.rawBody,
-                style: textTheme.bodySmall?.copyWith(height: 1.4),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _isSubmitting
-                      ? null
-                      : () async {
-                          setState(() => _isSubmitting = true);
-                          await widget.onDismiss();
-                          if (mounted) setState(() => _isSubmitting = false);
-                        },
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                  ),
-                  child: const Text('Dismiss'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: FilledButton.icon(
-                  onPressed: _isSubmitting || validAccountId == null
-                      ? null
-                      : () async {
-                          setState(() => _isSubmitting = true);
-                          final cleanTitle = _titleController.text.trim();
-                          await widget.onApprove(
-                            accountId: validAccountId,
-                            categoryId: validCategoryId,
-                            title: cleanTitle.isEmpty
-                                ? (widget.item.parsedMerchant ?? 'Bank / UPI SMS')
-                                : cleanTitle,
-                          );
-                          if (mounted) setState(() => _isSubmitting = false);
-                        },
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                  ),
-                  icon: const Icon(Icons.check, size: 18),
-                  label: const Text('Approve'),
-                ),
-              ),
-            ],
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SmsApproveSheet extends StatefulWidget {
+  const _SmsApproveSheet({
+    required this.item,
+    required this.accounts,
+    required this.categories,
+    required this.subCategories,
+    required this.onApprove,
+    required this.onDismiss,
+  });
+
+  final SmsQueueData item;
+  final List<Account> accounts;
+  final List<Category> categories;
+  final List<SubCategory> subCategories;
+  final _SmsApproveCallback onApprove;
+  final Future<void> Function() onDismiss;
+
+  @override
+  State<_SmsApproveSheet> createState() => _SmsApproveSheetState();
+}
+
+class _SmsApproveSheetState extends State<_SmsApproveSheet> {
+  late final TextEditingController _titleController;
+  String? _selectedAccountId;
+  String? _selectedCategoryId;
+  String? _selectedSubCategoryId;
+  bool _showRawBody = true;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(
+      text: widget.item.parsedMerchant ?? 'Bank / UPI Transaction',
+    );
+    _selectedAccountId = widget.item.suggestedAccountId;
+    _selectedCategoryId = widget.item.suggestedCategoryId;
+    _selectedSubCategoryId = widget.item.subCategoryId;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final isIncome = widget.item.parsedType == TransactionTypes.income;
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  SemanticBadge(
+                    label: isIncome ? 'Income SMS' : 'Expense SMS',
+                    tone: isIncome ? SemanticTone.income : SemanticTone.expense,
+                  ),
+                  const Spacer(),
+                  MoneyText(
+                    widget.item.parsedAmountPaise,
+                    tone: isIncome ? SemanticTone.income : SemanticTone.expense,
+                    showSign: true,
+                    style: textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                [
+                  widget.item.sender,
+                  if (widget.item.parsedAccountLastFour != null)
+                    '••${widget.item.parsedAccountLastFour}',
+                  '${DateHelpers.friendlyDateLabel(widget.item.receivedAt)} at ${DateHelpers.formatTime(widget.item.receivedAt)}',
+                ].join('  ·  '),
+                style: textTheme.bodySmall,
+              ),
+              const SizedBox(height: 14),
+              _SmsApprovalFormFields(
+                item: widget.item,
+                titleController: _titleController,
+                accounts: widget.accounts,
+                categories: widget.categories,
+                subCategories: widget.subCategories,
+                selectedAccountId: _selectedAccountId,
+                selectedCategoryId: _selectedCategoryId,
+                selectedSubCategoryId: _selectedSubCategoryId,
+                showRawBody: _showRawBody,
+                onAccountChanged: (val) =>
+                    setState(() => _selectedAccountId = val),
+                onCategoryChanged: (val) => setState(() {
+                  _selectedCategoryId = val;
+                  _selectedSubCategoryId = null;
+                }),
+                onSubCategoryChanged: (val) =>
+                    setState(() => _selectedSubCategoryId = val),
+                onToggleRawBody: () =>
+                    setState(() => _showRawBody = !_showRawBody),
+                onActionButtonsBuilder: (validAccountId, validCategoryId,
+                        validSubCategoryId) =>
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _isSubmitting
+                                ? null
+                                : () async {
+                                    setState(() => _isSubmitting = true);
+                                    await widget.onDismiss();
+                                    if (context.mounted) {
+                                      Navigator.of(context).pop();
+                                    }
+                                  },
+                            child: const Text('Dismiss'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton.icon(
+                            onPressed: _isSubmitting || validAccountId == null
+                                ? null
+                                : () async {
+                                    setState(() => _isSubmitting = true);
+                                    final cleanTitle =
+                                        _titleController.text.trim();
+                                    final ok = await widget.onApprove(
+                                      accountId: validAccountId,
+                                      categoryId: validCategoryId,
+                                      subCategoryId: validSubCategoryId,
+                                      title: cleanTitle.isEmpty
+                                          ? (widget.item.parsedMerchant ??
+                                              'Bank / UPI SMS')
+                                          : cleanTitle,
+                                    );
+                                    if (!context.mounted) return;
+                                    if (ok) {
+                                      Navigator.of(context).pop();
+                                    } else {
+                                      setState(() => _isSubmitting = false);
+                                    }
+                                  },
+                            icon: const Icon(Icons.check, size: 18),
+                            label: const Text('Approve & Add'),
+                          ),
+                        ),
+                      ],
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SmsApprovalFormFields extends StatelessWidget {
+  const _SmsApprovalFormFields({
+    required this.item,
+    required this.titleController,
+    required this.accounts,
+    required this.categories,
+    required this.subCategories,
+    required this.selectedAccountId,
+    required this.selectedCategoryId,
+    required this.selectedSubCategoryId,
+    required this.showRawBody,
+    required this.onAccountChanged,
+    required this.onCategoryChanged,
+    required this.onSubCategoryChanged,
+    required this.onToggleRawBody,
+    required this.onActionButtonsBuilder,
+  });
+
+  final SmsQueueData item;
+  final TextEditingController titleController;
+  final List<Account> accounts;
+  final List<Category> categories;
+  final List<SubCategory> subCategories;
+  final String? selectedAccountId;
+  final String? selectedCategoryId;
+  final String? selectedSubCategoryId;
+  final bool showRawBody;
+  final ValueChanged<String?> onAccountChanged;
+  final ValueChanged<String?> onCategoryChanged;
+  final ValueChanged<String?> onSubCategoryChanged;
+  final VoidCallback onToggleRawBody;
+  final Widget Function(
+    String? validAccountId,
+    String? validCategoryId,
+    String? validSubCategoryId,
+  ) onActionButtonsBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rupeeColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    final filteredCategories = categories
+        .where((c) => c.type == item.parsedType)
+        .toList(growable: false);
+
+    final validAccountId = accounts.any((a) => a.id == selectedAccountId)
+        ? selectedAccountId
+        : (accounts.isNotEmpty ? accounts.first.id : null);
+
+    final validCategoryId =
+        filteredCategories.any((c) => c.id == selectedCategoryId)
+            ? selectedCategoryId
+            : (filteredCategories.isNotEmpty
+                ? filteredCategories.first.id
+                : null);
+
+    final filteredSubCategories = validCategoryId == null
+        ? const <SubCategory>[]
+        : subCategories
+            .where((s) => s.categoryId == validCategoryId)
+            .toList(growable: false);
+
+    final validSubCategoryId =
+        filteredSubCategories.any((s) => s.id == selectedSubCategoryId)
+            ? selectedSubCategoryId
+            : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: titleController,
+          decoration: const InputDecoration(
+            labelText: 'Title / Merchant',
+            isDense: true,
+          ),
+          textInputAction: TextInputAction.done,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: validAccountId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Account',
+                  isDense: true,
+                ),
+                items: [
+                  for (final acc in accounts)
+                    DropdownMenuItem<String>(
+                      value: acc.id,
+                      child: Text(
+                        acc.lastFour != null
+                            ? '${acc.name} (••${acc.lastFour})'
+                            : acc.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: onAccountChanged,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: validCategoryId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  isDense: true,
+                ),
+                items: [
+                  for (final cat in filteredCategories)
+                    DropdownMenuItem<String>(
+                      value: cat.id,
+                      child: Text(
+                        cat.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: onCategoryChanged,
+              ),
+            ),
+          ],
+        ),
+        if (filteredSubCategories.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String?>(
+            key: ValueKey('subcat-${validCategoryId ?? 'none'}'),
+            initialValue: validSubCategoryId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Sub-category (optional)',
+              isDense: true,
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('None'),
+              ),
+              for (final sub in filteredSubCategories)
+                DropdownMenuItem<String?>(
+                  value: sub.id,
+                  child: Text(
+                    sub.name,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: onSubCategoryChanged,
+          ),
+        ],
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: onToggleRawBody,
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Icon(
+                  showRawBody
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
+                  size: 16,
+                  color: colors.textSecondary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  showRawBody ? 'Hide SMS text' : 'View original SMS',
+                  style: textTheme.labelSmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (showRawBody) ...[
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: colors.background,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: colors.border),
+            ),
+            child: Text(
+              item.rawBody,
+              style: textTheme.bodySmall?.copyWith(height: 1.4),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        onActionButtonsBuilder(
+          validAccountId,
+          validCategoryId,
+          validSubCategoryId,
+        ),
+      ],
     );
   }
 }

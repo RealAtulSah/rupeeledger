@@ -21,6 +21,7 @@ class TransactionListTile extends StatelessWidget {
     required this.transaction,
     required this.accountsById,
     required this.categoriesById,
+    this.subCategoriesById = const <String, SubCategory>{},
     this.tags = const <String>[],
     this.perspectiveAccountId,
     this.onTap,
@@ -29,6 +30,7 @@ class TransactionListTile extends StatelessWidget {
   final Transaction transaction;
   final Map<String, Account> accountsById;
   final Map<String, Category> categoriesById;
+  final Map<String, SubCategory> subCategoriesById;
   final List<String> tags;
 
   /// When non-null (e.g. inside AccountDetailScreen), transfers display `+`
@@ -41,6 +43,9 @@ class TransactionListTile extends StatelessWidget {
     final colors = context.rupeeColors;
     final category = transaction.categoryId != null
         ? categoriesById[transaction.categoryId]
+        : null;
+    final subCategory = transaction.subCategoryId != null
+        ? subCategoriesById[transaction.subCategoryId]
         : null;
     final account = accountsById[transaction.accountId];
     final toAccount = transaction.toAccountId != null
@@ -99,7 +104,15 @@ class TransactionListTile extends StatelessWidget {
         '${account?.name ?? 'Account'} → ${toAccount?.name ?? 'Account'}',
       );
     } else {
-      if (category != null) subtitleParts.add(category.name);
+      if (category != null) {
+        subtitleParts.add(
+          subCategory != null
+              ? '${category.name} · ${subCategory.name}'
+              : category.name,
+        );
+      } else if (subCategory != null) {
+        subtitleParts.add(subCategory.name);
+      }
       if (account != null && perspectiveAccountId == null) {
         subtitleParts.add(account.name);
       }
@@ -213,11 +226,17 @@ Future<void> showTransactionDetailSheet(
   List<String> tags = const <String>[],
   Map<String, Account>? accountsById,
   Map<String, Category>? categoriesById,
+  Map<String, SubCategory>? subCategoriesById,
 }) async {
   final accounts = accountsById ??
       {for (final a in ref.read(allAccountsProvider).value ?? const <Account>[]) a.id: a};
   final categories = categoriesById ??
       {for (final c in ref.read(categoriesProvider).value ?? const <Category>[]) c.id: c};
+  final subCategories = subCategoriesById ??
+      {
+        for (final s in ref.read(allSubCategoriesProvider).value ?? const <SubCategory>[])
+          s.id: s,
+      };
 
   await showModalBottomSheet<void>(
     context: context,
@@ -230,6 +249,9 @@ Future<void> showTransactionDetailSheet(
           : null;
       final category = transaction.categoryId != null
           ? categories[transaction.categoryId]
+          : null;
+      final subCategory = transaction.subCategoryId != null
+          ? subCategories[transaction.subCategoryId]
           : null;
 
       final SemanticTone tone;
@@ -296,7 +318,12 @@ Future<void> showTransactionDetailSheet(
                       ],
                       if (category != null) ...[
                         const Divider(height: 18),
-                        _DetailRow(label: 'Category', value: category.name),
+                        _DetailRow(
+                          label: 'Category',
+                          value: subCategory != null
+                              ? '${category.name} · ${subCategory.name}'
+                              : category.name,
+                        ),
                       ],
                       const Divider(height: 18),
                       _DetailRow(

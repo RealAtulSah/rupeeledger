@@ -8,6 +8,7 @@ import 'package:rupeeledger/core/database/app_database.dart';
 import 'package:rupeeledger/core/database/database_provider.dart';
 import 'package:rupeeledger/core/database/tables.dart';
 import 'package:rupeeledger/features/sms_inbox/domain/indian_sms_parser.dart';
+import 'package:rupeeledger/services/notification_service.dart';
 import 'package:uuid/uuid.dart';
 
 /// Raw SMS payload bridged from Android `MethodChannel` / `EventChannel`.
@@ -139,7 +140,18 @@ class SmsPlatformService {
   ///
   /// Returns the count of newly inserted rows.
   Future<int> ingestRawMessages(List<RawSmsMessage> messages) async {
-    if (messages.isEmpty) return 0;
+    final ids = await ingestRawMessagesReturningIds(messages);
+    return ids.length;
+  }
+
+  /// Parses [messages] locally via [IndianSmsParser], resolves suggested
+  /// account & category, and inserts into `SmsQueue` using `insertOrIgnore`.
+  ///
+  /// Returns the IDs of newly inserted rows.
+  Future<List<String>> ingestRawMessagesReturningIds(
+    List<RawSmsMessage> messages,
+  ) async {
+    if (messages.isEmpty) return const <String>[];
 
     final accounts = await (_db.select(_db.accounts)
           ..where((a) => a.isArchived.equals(false))
@@ -158,6 +170,7 @@ class SmsPlatformService {
         .toSet();
 
     final companions = <SmsQueueCompanion>[];
+    final insertedIds = <String>[];
     final seenHashesInBatch = <String>{};
     final now = DateTime.now();
 
@@ -184,9 +197,11 @@ class SmsPlatformService {
         validCategoryIds: validCategoryIds,
       );
 
+      final id = _uuid.v4();
+      insertedIds.add(id);
       companions.add(
         SmsQueueCompanion.insert(
-          id: _uuid.v4(),
+          id: id,
           sender: raw.sender,
           rawBody: raw.body,
           receivedAt: raw.receivedAt,
@@ -203,7 +218,7 @@ class SmsPlatformService {
       );
     }
 
-    if (companions.isEmpty) return 0;
+    if (companions.isEmpty) return const <String>[];
 
     await _db.batch((batch) {
       batch.insertAll(
@@ -213,7 +228,7 @@ class SmsPlatformService {
       );
     });
 
-    return companions.length;
+    return insertedIds;
   }
 
   /// Marks a pending SMS item as dismissed.
@@ -642,7 +657,30 @@ class SmsInboxController extends Notifier<SmsInboxState> {
     if (_liveSub != null) return;
     _liveSub = _service.liveSmsStream.listen(
       (message) async {
-        await _service.ingestRawMessages(<RawSmsMessage>[message]);
+        final db = ref.read(appDatabaseProvider);
+        final settings = await (db.select(db.appSettings)
+              ..where((s) => s.id.equals(1)))
+            .getSingleOrNull();
+        if (!(settings?.smsAutoDetectEnabled ?? true)) return;
+
+        final insertedIds = await _service.ingestRawMessagesReturningIds(
+          <RawSmsMessage>[message],
+        );
+        if (insertedIds.isEmpty) return;
+
+        final latest = await (db.select(db.smsQueue)
+              ..where((s) => s.id.isIn(insertedIds))
+              ..orderBy([(s) => OrderingTerm.desc(s.receivedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+        if (latest != null) {
+          await ref.read(notificationServiceProvider).showDetectedSmsAlert(
+                smsQueueId: latest.id,
+                type: latest.parsedType,
+                amountPaise: latest.parsedAmountPaise,
+                merchant: latest.parsedMerchant,
+              );
+        }
       },
       onError: (_) {},
     );

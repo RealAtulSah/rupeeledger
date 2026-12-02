@@ -14,6 +14,7 @@ import 'package:rupeeledger/core/theme/app_theme.dart';
 import 'package:rupeeledger/core/theme/rupee_colors.dart';
 import 'package:rupeeledger/core/utils/security_hash.dart';
 import 'package:rupeeledger/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:rupeeledger/features/more/presentation/more_screen.dart';
 import 'package:rupeeledger/features/security/data/security_service.dart';
 import 'package:rupeeledger/features/security/presentation/lock_controller.dart';
 import 'package:rupeeledger/features/security/presentation/lock_screen.dart';
@@ -191,7 +192,7 @@ void main() {
     await pumpFrames(tester, 3);
   }
 
-  testWidgets('RupeeLedgerApp boots with 5-tab navigation and switches Light/Dark theme', (tester) async {
+  testWidgets('RupeeLedgerApp boots with 4-tab navigation, top-right MoreDrawer, and Light/Dark theme', (tester) async {
     final db = await createSeededDb(tester);
     final fakeSecurity = _InMemorySecurityService(db);
 
@@ -219,17 +220,50 @@ void main() {
     );
     await pumpFrames(tester, 8);
 
-    expect(find.text('Home'), findsWidgets);
-    expect(find.text('Ledger'), findsOneWidget);
-    expect(find.text('Plan'), findsOneWidget);
-    expect(find.text('Analytics'), findsOneWidget);
-    expect(find.text('More'), findsOneWidget);
+    // Exactly 4 bottom tabs: Home, Ledger, Plan, Analytics (no 5th More tab).
+    final navBarFinder = find.byType(NavigationBar);
+    expect(navBarFinder, findsOneWidget);
+    final navBar = tester.widget<NavigationBar>(navBarFinder);
+    expect(navBar.destinations.length, 4);
+    expect(find.descendant(of: navBarFinder, matching: find.text('Home')), findsOneWidget);
+    expect(find.descendant(of: navBarFinder, matching: find.text('Ledger')), findsOneWidget);
+    expect(find.descendant(of: navBarFinder, matching: find.text('Plan')), findsOneWidget);
+    expect(find.descendant(of: navBarFinder, matching: find.text('Analytics')), findsOneWidget);
+    expect(find.descendant(of: navBarFinder, matching: find.text('More')), findsNothing);
 
     var materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.themeMode, ThemeMode.light);
     final scaffoldCtx = tester.element(find.byType(DashboardScreen));
     expect(RupeeColors.of(scaffoldCtx).background, const Color(0xFFFAFAFA));
     expect(RupeeColors.of(scaffoldCtx).surface, const Color(0xFFFFFFFF));
+
+    // Top-right Icons.menu ('Menu') button opens MoreDrawer with expected items.
+    final menuButton = find.byIcon(Icons.menu);
+    expect(menuButton, findsOneWidget);
+    expect(find.byTooltip('Menu'), findsOneWidget);
+    await tester.tap(menuButton);
+    await pumpFrames(tester, 8);
+
+    expect(find.byType(MoreDrawer), findsOneWidget);
+    expect(find.text('Accounts & Cards'), findsOneWidget);
+    expect(find.text('Categories'), findsOneWidget);
+
+    final drawerScrollable = find.descendant(
+      of: find.byType(MoreDrawer),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('https://atulsah.in'),
+      200,
+      scrollable: drawerScrollable,
+    );
+    await pumpFrames(tester, 3);
+    expect(find.text('Developed by Atul Sah'), findsOneWidget);
+    expect(find.text('https://atulsah.in'), findsOneWidget);
+
+    // Close drawer before checking dark theme switch.
+    Navigator.of(tester.element(find.byType(MoreDrawer))).pop();
+    await pumpFrames(tester, 6);
 
     // Switch to dark theme via AppSettings stream.
     await tester.runAsync(() async {
@@ -278,7 +312,7 @@ void main() {
     );
     await pumpFrames(tester);
 
-    expect(find.text('Unlock RupeeLedger'), findsOneWidget);
+    expect(find.text('Unlock ₹ledger'), findsOneWidget);
     expect(find.text('Enter your 4-digit PIN to continue'), findsOneWidget);
     expect(container.read(appLockProvider).isLocked, isTrue);
 
@@ -355,20 +389,24 @@ void main() {
     );
     await pumpFrames(tester, 8);
 
-    expect(find.text('RupeeLedger'), findsOneWidget);
+    expect(find.text('₹ledger'), findsOneWidget);
     expect(find.text('Net Worth'), findsOneWidget);
     expect(find.text('₹48,749.50'), findsWidgets);
     expect(find.text('Total Assets'), findsOneWidget);
     expect(find.text('Credit Card Liability'), findsOneWidget);
     expect(find.text('1 bank / UPI SMS entry waiting for approval'), findsOneWidget);
     expect(find.text('Quick Actions'), findsOneWidget);
+    expect(find.text('Expense'), findsWidgets);
+    expect(find.text('Income'), findsWidgets);
+    expect(find.text('SMS Queue'), findsOneWidget);
+    expect(find.text('Transfer'), findsNothing);
     expect(find.text('Monthly Salary'), findsOneWidget);
     expect(find.text('Dinner Out'), findsOneWidget);
 
     await disposeTestTree(tester);
   });
 
-  testWidgets('QuickAddScreen validates amount and persists valid expense to DB', (tester) async {
+  testWidgets('QuickAddScreen validates amount, uses Category/Sub-category dropdowns, and reveals From/To Account only when Transfer switch is toggled', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -391,6 +429,43 @@ void main() {
     );
     await pumpFrames(tester, 8);
 
+    // Normal Expense mode hides Account dropdowns, shows Category & Sub-category dropdowns.
+    expect(find.text('From Account'), findsNothing);
+    expect(find.text('To Account'), findsNothing);
+    expect(find.text('Category'), findsOneWidget);
+    expect(find.text('Sub-category'), findsOneWidget);
+
+    // Toggle Transfer ON inside Expense mode -> reveals From Account & To Account dropdowns.
+    final transferSwitch = find.byType(SwitchListTile);
+    expect(transferSwitch, findsOneWidget);
+    await tester.tap(transferSwitch);
+    await pumpFrames(tester, 4);
+
+    expect(find.text('From Account'), findsOneWidget);
+    expect(find.text('To Account'), findsOneWidget);
+    expect(find.text('Category'), findsNothing);
+    expect(find.text('Sub-category'), findsNothing);
+
+    // Toggle Transfer OFF -> hides From/To Account again and restores Category & Sub-category.
+    await tester.tap(transferSwitch);
+    await pumpFrames(tester, 4);
+
+    expect(find.text('From Account'), findsNothing);
+    expect(find.text('To Account'), findsNothing);
+    expect(find.text('Category'), findsOneWidget);
+    expect(find.text('Sub-category'), findsOneWidget);
+
+    // Switch to Income mode -> Account dropdowns stay hidden and Transfer switch hides.
+    await tester.tap(find.text('Income'));
+    await pumpFrames(tester, 4);
+    expect(find.text('From Account'), findsNothing);
+    expect(find.text('To Account'), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
+
+    // Switch back to Expense mode.
+    await tester.tap(find.text('Expense'));
+    await pumpFrames(tester, 4);
+
     // Tap Save Transaction with empty amount to trigger Form validation.
     final saveButton = find.widgetWithText(FilledButton, 'Save Transaction');
     await tester.ensureVisible(saveButton);
@@ -401,11 +476,32 @@ void main() {
     var txs = await tester.runAsync(() => db.select(db.transactions).get());
     expect(txs, isEmpty);
 
+    // Select Category ('Food & Dining') and Sub-category ('Delivery').
+    final categoryDropdown = find.widgetWithText(
+      DropdownButtonFormField<String?>,
+      'Category',
+    );
+    await tester.ensureVisible(categoryDropdown);
+    await tester.tap(categoryDropdown);
+    await pumpFrames(tester, 4);
+    await tester.tap(find.text('Food & Dining').last);
+    await pumpFrames(tester, 4);
+
+    final subCategoryDropdown = find.widgetWithText(
+      DropdownButtonFormField<String?>,
+      'Sub-category',
+    );
+    await tester.ensureVisible(subCategoryDropdown);
+    await tester.tap(subCategoryDropdown);
+    await pumpFrames(tester, 4);
+    await tester.tap(find.text('Delivery').last);
+    await pumpFrames(tester, 4);
+
     // Enter valid amount and title, then save.
     final amountField = find.byType(TextFormField).first;
     await tester.enterText(amountField, '1250.50');
     final titleField = find.widgetWithText(TextFormField, 'Title');
-    await tester.enterText(titleField, 'Metro Card');
+    await tester.enterText(titleField, 'Dinner Delivery');
 
     await tester.ensureVisible(saveButton);
     await tester.tap(saveButton);
@@ -413,9 +509,11 @@ void main() {
 
     txs = await tester.runAsync(() => db.select(db.transactions).get());
     expect(txs!.length, 1);
-    expect(txs.first.title, 'Metro Card');
+    expect(txs.first.title, 'Dinner Delivery');
     expect(txs.first.amountPaise, 125050);
     expect(txs.first.type, TransactionTypes.expense);
+    expect(txs.first.categoryId, 'cat_exp_food');
+    expect(txs.first.subCategoryId, 'sub_food_delivery');
 
     final bank = await tester.runAsync(
       () => (db.select(db.accounts)

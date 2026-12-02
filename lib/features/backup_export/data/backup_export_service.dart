@@ -23,6 +23,7 @@ class BackupImportSummary {
   const BackupImportSummary({
     required this.accountsCount,
     required this.categoriesCount,
+    this.subCategoriesCount = 0,
     required this.transactionsCount,
     required this.recurringRulesCount,
     required this.debtsCount,
@@ -32,6 +33,7 @@ class BackupImportSummary {
 
   final int accountsCount;
   final int categoriesCount;
+  final int subCategoriesCount;
   final int transactionsCount;
   final int recurringRulesCount;
   final int debtsCount;
@@ -39,12 +41,16 @@ class BackupImportSummary {
   final int savingsGoalsCount;
 }
 
-/// Offline backup/restore and CSV/PDF export service for RupeeLedger.
+/// Offline backup/restore and CSV/PDF export service for ₹ledger.
 class BackupExportService {
   BackupExportService(this._db);
 
-  static const int backupSchemaVersion = 1;
-  static const String appIdentifier = 'RupeeLedger';
+  static const int backupSchemaVersion = 2;
+  static const String appIdentifier = '₹ledger';
+  static const Set<String> acceptedAppIdentifiers = {
+    '₹ledger',
+    'RupeeLedger',
+  };
 
   final AppDatabase _db;
 
@@ -53,6 +59,7 @@ class BackupExportService {
   Future<String> buildJsonBackupString() async {
     final accounts = await _db.select(_db.accounts).get();
     final categories = await _db.select(_db.categories).get();
+    final subCategories = await _db.select(_db.subCategories).get();
     final transactions = await _db.select(_db.transactions).get();
     final transactionTags = await _db.select(_db.transactionTags).get();
     final recurringRules = await _db.select(_db.recurringRules).get();
@@ -90,6 +97,9 @@ class BackupExportService {
       'tables': <String, dynamic>{
         'accounts': [for (final a in accounts) _accountToJson(a)],
         'categories': [for (final c in categories) _categoryToJson(c)],
+        'subCategories': [
+          for (final s in subCategories) _subCategoryToJson(s),
+        ],
         'transactions': [for (final t in transactions) _transactionToJson(t)],
         'transactionTags': [
           for (final tag in transactionTags) _tagToJson(tag),
@@ -130,7 +140,7 @@ class BackupExportService {
     bool replaceExisting = true,
   }) async {
     final files = await FilePicker.pickFiles(
-      dialogTitle: 'Select RupeeLedger JSON Backup',
+      dialogTitle: 'Select ₹ledger JSON Backup',
       type: FileType.custom,
       allowedExtensions: const ['json'],
     );
@@ -143,8 +153,9 @@ class BackupExportService {
     return importJsonBackup(content, replaceExisting: replaceExisting);
   }
 
-  /// Imports a RupeeLedger JSON backup inside an ACID `db.transaction`.
+  /// Imports a ₹ledger JSON backup inside an ACID `db.transaction`.
   ///
+  /// Accepts both legacy `'RupeeLedger'` (v1) and `'₹ledger'` (v2) backups.
   /// When [replaceExisting] is `true`, clears existing rows across all tables
   /// in foreign-key-safe order before inserting restored rows.
   Future<BackupImportSummary> importJsonBackup(
@@ -155,11 +166,12 @@ class BackupExportService {
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid backup JSON root object.');
     }
-    if (decoded['app'] != appIdentifier) {
-      throw const FormatException('File is not a RupeeLedger backup.');
+    final app = decoded['app'];
+    if (app is! String || !acceptedAppIdentifiers.contains(app)) {
+      throw const FormatException('File is not a ₹ledger backup.');
     }
     final version = decoded['schemaVersion'];
-    if (version is! int || version > backupSchemaVersion) {
+    if (version is! int || version < 1 || version > backupSchemaVersion) {
       throw FormatException('Unsupported backup schema version: $version');
     }
     final tables = decoded['tables'];
@@ -178,6 +190,7 @@ class BackupExportService {
 
     final accountMaps = readList('accounts');
     final categoryMaps = readList('categories');
+    final subCategoryMaps = readList('subCategories');
     final transactionMaps = readList('transactions');
     final tagMaps = readList('transactionTags');
     final recurringMaps = readList('recurringRules');
@@ -204,6 +217,7 @@ class BackupExportService {
         await _db.delete(_db.budgets).go();
         await _db.delete(_db.debts).go();
         await _db.delete(_db.savingsGoals).go();
+        await _db.delete(_db.subCategories).go();
         await _db.delete(_db.categories).go();
         await _db.delete(_db.accounts).go();
         await _db.delete(_db.appSettings).go();
@@ -221,6 +235,13 @@ class BackupExportService {
           batch.insertAll(
             _db.categories,
             [for (final m in categoryMaps) _categoryFromJson(m)],
+            mode: insertMode,
+          );
+        }
+        if (subCategoryMaps.isNotEmpty) {
+          batch.insertAll(
+            _db.subCategories,
+            [for (final m in subCategoryMaps) _subCategoryFromJson(m)],
             mode: insertMode,
           );
         }
@@ -300,6 +321,7 @@ class BackupExportService {
     return BackupImportSummary(
       accountsCount: accountMaps.length,
       categoriesCount: categoryMaps.length,
+      subCategoriesCount: subCategoryMaps.length,
       transactionsCount: transactionMaps.length,
       recurringRulesCount: recurringMaps.length,
       debtsCount: debtMaps.length,
@@ -447,7 +469,7 @@ class BackupExportService {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  'RupeeLedger Financial Statement',
+                  '₹ledger Financial Report',
                   style: pw.TextStyle(
                     fontSize: 16,
                     fontWeight: pw.FontWeight.bold,
@@ -891,6 +913,27 @@ class BackupExportService {
         createdAt: DateTime.parse(m['createdAt'] as String),
       );
 
+  Map<String, dynamic> _subCategoryToJson(SubCategory s) => {
+        'id': s.id,
+        'categoryId': s.categoryId,
+        'name': s.name,
+        'isDefault': s.isDefault,
+        'isArchived': s.isArchived,
+        'sortOrder': s.sortOrder,
+        'createdAt': s.createdAt.toIso8601String(),
+      };
+
+  SubCategoriesCompanion _subCategoryFromJson(Map<String, dynamic> m) =>
+      SubCategoriesCompanion.insert(
+        id: m['id'] as String,
+        categoryId: m['categoryId'] as String,
+        name: m['name'] as String,
+        isDefault: Value((m['isDefault'] as bool?) ?? false),
+        isArchived: Value((m['isArchived'] as bool?) ?? false),
+        sortOrder: Value((m['sortOrder'] as int?) ?? 0),
+        createdAt: DateTime.parse(m['createdAt'] as String),
+      );
+
   Map<String, dynamic> _transactionToJson(Transaction t) => {
         'id': t.id,
         'type': t.type,
@@ -898,6 +941,7 @@ class BackupExportService {
         'accountId': t.accountId,
         'toAccountId': t.toAccountId,
         'categoryId': t.categoryId,
+        'subCategoryId': t.subCategoryId,
         'title': t.title,
         'note': t.note,
         'merchant': t.merchant,
@@ -918,6 +962,7 @@ class BackupExportService {
         accountId: m['accountId'] as String,
         toAccountId: Value(m['toAccountId'] as String?),
         categoryId: Value(m['categoryId'] as String?),
+        subCategoryId: Value(m['subCategoryId'] as String?),
         title: m['title'] as String,
         note: Value(m['note'] as String?),
         merchant: Value(m['merchant'] as String?),
@@ -951,6 +996,7 @@ class BackupExportService {
         'accountId': r.accountId,
         'toAccountId': r.toAccountId,
         'categoryId': r.categoryId,
+        'subCategoryId': r.subCategoryId,
         'frequency': r.frequency,
         'intervalCount': r.intervalCount,
         'nextDueAt': r.nextDueAt.toIso8601String(),
@@ -974,6 +1020,7 @@ class BackupExportService {
         accountId: m['accountId'] as String,
         toAccountId: Value(m['toAccountId'] as String?),
         categoryId: Value(m['categoryId'] as String?),
+        subCategoryId: Value(m['subCategoryId'] as String?),
         frequency: m['frequency'] as String,
         intervalCount: Value((m['intervalCount'] as int?) ?? 1),
         nextDueAt: DateTime.parse(m['nextDueAt'] as String),
@@ -1136,6 +1183,7 @@ class BackupExportService {
         'parsedAccountLastFour': s.parsedAccountLastFour,
         'suggestedAccountId': s.suggestedAccountId,
         'suggestedCategoryId': s.suggestedCategoryId,
+        'subCategoryId': s.subCategoryId,
         'status': s.status,
         'transactionId': s.transactionId,
         'smsHash': s.smsHash,
@@ -1154,6 +1202,7 @@ class BackupExportService {
         parsedAccountLastFour: Value(m['parsedAccountLastFour'] as String?),
         suggestedAccountId: Value(m['suggestedAccountId'] as String?),
         suggestedCategoryId: Value(m['suggestedCategoryId'] as String?),
+        subCategoryId: Value(m['subCategoryId'] as String?),
         status: Value((m['status'] as String?) ?? SmsStatuses.pending),
         transactionId: Value(m['transactionId'] as String?),
         smsHash: m['smsHash'] as String,

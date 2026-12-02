@@ -5,6 +5,7 @@ import 'package:rupeeledger/core/database/app_database.dart';
 import 'package:rupeeledger/core/database/ledger_service.dart';
 import 'package:rupeeledger/core/database/seed_data.dart';
 import 'package:rupeeledger/core/database/tables.dart';
+import 'package:rupeeledger/features/categories/data/categories_repository.dart';
 
 void main() {
   late AppDatabase db;
@@ -387,6 +388,230 @@ void main() {
         () => ledger.approveSmsItem(smsQueueId: 'sms_1'),
         throwsStateError,
       );
+    });
+
+    test('persists subCategoryId on create, update, recurring post, and SMS approval', () async {
+      final now = DateTime(2026, 11, 14, 9, 0);
+
+      // Create & update with subCategoryId.
+      final txId = await ledger.createTransaction(
+        type: TransactionTypes.expense,
+        amountPaise: 32000,
+        accountId: SeedIds.bankUpiAccount,
+        categoryId: 'cat_exp_food',
+        subCategoryId: 'sub_food_delivery',
+        title: 'Swiggy Dinner',
+        occurredAt: now,
+      );
+      var tx = await (db.select(db.transactions)
+            ..where((t) => t.id.equals(txId)))
+          .getSingle();
+      expect(tx.subCategoryId, 'sub_food_delivery');
+
+      await ledger.updateTransaction(
+        transactionId: txId,
+        type: TransactionTypes.expense,
+        amountPaise: 35000,
+        accountId: SeedIds.bankUpiAccount,
+        categoryId: 'cat_exp_food',
+        subCategoryId: 'sub_food_dining_out',
+        title: 'Restaurant Dinner',
+        occurredAt: now,
+      );
+      tx = await (db.select(db.transactions)
+            ..where((t) => t.id.equals(txId)))
+          .getSingle();
+      expect(tx.subCategoryId, 'sub_food_dining_out');
+
+      // Recurring rule propagates subCategoryId.
+      await db.into(db.recurringRules).insert(
+            RecurringRulesCompanion.insert(
+              id: 'rule_sub_1',
+              title: 'Broadband',
+              type: TransactionTypes.expense,
+              amountPaise: 99900,
+              accountId: SeedIds.bankUpiAccount,
+              categoryId: const Value('cat_exp_bills'),
+              subCategoryId: const Value('sub_bills_internet'),
+              frequency: RecurringFrequencies.monthly,
+              nextDueAt: now,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      final recTxId = await ledger.postRecurringInstallment('rule_sub_1');
+      final recTx = await (db.select(db.transactions)
+            ..where((t) => t.id.equals(recTxId)))
+          .getSingle();
+      expect(recTx.subCategoryId, 'sub_bills_internet');
+
+      // SMS approval propagates subCategoryId (explicit override or queued value).
+      await db.into(db.smsQueue).insert(
+            SmsQueueCompanion.insert(
+              id: 'sms_sub_1',
+              sender: 'AD-HDFCBK',
+              rawBody: 'Rs. 180 debited at Blue Tokai',
+              receivedAt: now,
+              parsedType: TransactionTypes.expense,
+              parsedAmountPaise: 18000,
+              parsedMerchant: const Value('Blue Tokai'),
+              suggestedAccountId: const Value(SeedIds.bankUpiAccount),
+              suggestedCategoryId: const Value('cat_exp_food'),
+              subCategoryId: const Value('sub_food_coffee_snacks'),
+              smsHash: 'hash_sms_sub_1',
+              createdAt: now,
+            ),
+          );
+      final smsTxId = await ledger.approveSmsItem(smsQueueId: 'sms_sub_1');
+      final smsTx = await (db.select(db.transactions)
+            ..where((t) => t.id.equals(smsTxId)))
+          .getSingle();
+      expect(smsTx.subCategoryId, 'sub_food_coffee_snacks');
+    });
+
+    test('CategoriesRepository createSubCategory, deleteSubCategory, and FK-safe deleteCategory', () async {
+      final repo = CategoriesRepository(db);
+      final now = DateTime(2026, 11, 15, 11, 0);
+
+      // Create custom category + two sub-categories.
+      final catId = await repo.createCategory(
+        name: 'Pets & Vet',
+        type: TransactionTypes.expense,
+        iconName: 'pets',
+      );
+      final subA = await repo.createSubCategory(
+        categoryId: catId,
+        name: 'Pet Food',
+      );
+      final subB = await repo.createSubCategory(
+        categoryId: catId,
+        name: 'Vet Visits',
+      );
+
+      final subs = await (db.select(db.subCategories)
+            ..where((s) => s.categoryId.equals(catId)))
+          .get();
+      expect(subs.map((s) => s.name).toSet(), {'Pet Food', 'Vet Visits'});
+
+      // Create transaction, recurring rule, SMS queue item, and budget referencing catId & sub-categories.
+      final txA = await ledger.createTransaction(
+        type: TransactionTypes.expense,
+        amountPaise: 40000,
+        accountId: SeedIds.cashAccount,
+        categoryId: catId,
+        subCategoryId: subA,
+        title: 'Dog Kibble',
+        occurredAt: now,
+      );
+      final txB = await ledger.createTransaction(
+        type: TransactionTypes.expense,
+        amountPaise: 120000,
+        accountId: SeedIds.bankUpiAccount,
+        categoryId: catId,
+        subCategoryId: subB,
+        title: 'Vaccination',
+        occurredAt: now,
+      );
+      await db.into(db.recurringRules).insert(
+            RecurringRulesCompanion.insert(
+              id: 'rule_pet_1',
+              title: 'Monthly Grooming',
+              type: TransactionTypes.expense,
+              amountPaise: 80000,
+              accountId: SeedIds.bankUpiAccount,
+              categoryId: Value(catId),
+              subCategoryId: Value(subA),
+              frequency: RecurringFrequencies.monthly,
+              nextDueAt: now,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      await db.into(db.smsQueue).insert(
+            SmsQueueCompanion.insert(
+              id: 'sms_pet_1',
+              sender: 'AD-ICICIB',
+              rawBody: 'Rs. 500 spent at PetStore',
+              receivedAt: now,
+              parsedType: TransactionTypes.expense,
+              parsedAmountPaise: 50000,
+              suggestedAccountId: const Value(SeedIds.bankUpiAccount),
+              suggestedCategoryId: Value(catId),
+              subCategoryId: Value(subA),
+              smsHash: 'hash_pet_1',
+              createdAt: now,
+            ),
+          );
+      await db.into(db.budgets).insert(
+            BudgetsCompanion.insert(
+              id: 'budget_pet_1',
+              categoryId: catId,
+              monthKey: '2026-11',
+              limitPaise: 500000,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      // Delete subA -> clears subCategoryId on referencing rows without deleting transactions.
+      await repo.deleteSubCategory(subA);
+      final subRowsAfterSubDelete = await (db.select(db.subCategories)
+            ..where((s) => s.categoryId.equals(catId)))
+          .get();
+      expect(subRowsAfterSubDelete.map((s) => s.id).toList(), [subB]);
+
+      final txARowAfterSubDelete = await (db.select(db.transactions)
+            ..where((t) => t.id.equals(txA)))
+          .getSingle();
+      expect(txARowAfterSubDelete.categoryId, catId);
+      expect(txARowAfterSubDelete.subCategoryId, isNull);
+
+      final ruleAfterSubDelete = await (db.select(db.recurringRules)
+            ..where((r) => r.id.equals('rule_pet_1')))
+          .getSingle();
+      expect(ruleAfterSubDelete.subCategoryId, isNull);
+
+      final smsAfterSubDelete = await (db.select(db.smsQueue)
+            ..where((s) => s.id.equals('sms_pet_1')))
+          .getSingle();
+      expect(smsAfterSubDelete.subCategoryId, isNull);
+
+      // FK-safe deleteCategory -> clears categoryId & subCategoryId on transactions/rules/SMS,
+      // removes dependent budgets & remaining sub-categories, and deletes the category.
+      await repo.deleteCategory(catId);
+
+      final deletedCat = await (db.select(db.categories)
+            ..where((c) => c.id.equals(catId)))
+          .getSingleOrNull();
+      expect(deletedCat, isNull);
+
+      final remainingSubs = await (db.select(db.subCategories)
+            ..where((s) => s.categoryId.equals(catId)))
+          .get();
+      expect(remainingSubs, isEmpty);
+
+      final remainingBudgets = await (db.select(db.budgets)
+            ..where((b) => b.categoryId.equals(catId)))
+          .get();
+      expect(remainingBudgets, isEmpty);
+
+      final txBRowAfterCatDelete = await (db.select(db.transactions)
+            ..where((t) => t.id.equals(txB)))
+          .getSingle();
+      expect(txBRowAfterCatDelete.categoryId, isNull);
+      expect(txBRowAfterCatDelete.subCategoryId, isNull);
+
+      final ruleAfterCatDelete = await (db.select(db.recurringRules)
+            ..where((r) => r.id.equals('rule_pet_1')))
+          .getSingle();
+      expect(ruleAfterCatDelete.categoryId, isNull);
+      expect(ruleAfterCatDelete.subCategoryId, isNull);
+
+      final smsAfterCatDelete = await (db.select(db.smsQueue)
+            ..where((s) => s.id.equals('sms_pet_1')))
+          .getSingle();
+      expect(smsAfterCatDelete.suggestedCategoryId, isNull);
+      expect(smsAfterCatDelete.subCategoryId, isNull);
     });
   });
 }

@@ -5,14 +5,16 @@ import 'package:rupeeledger/core/database/tables.dart';
 import 'package:rupeeledger/core/utils/currency_formatter.dart';
 import 'package:rupeeledger/core/utils/date_helpers.dart';
 
-/// Local notification channels and alert helpers for RupeeLedger.
+/// Local notification channels and alert helpers for ₹ledger.
 class NotificationService {
   NotificationService([FlutterLocalNotificationsPlugin? plugin])
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static const String billsChannelId = 'rupeeledger_bills';
   static const String budgetsChannelId = 'rupeeledger_budgets';
-  static const String smsChannelId = 'rupeeledger_sms';
+  static const String smsChannelId = 'rupeeledger_sms_v2';
+  static const int smsNotificationId = 4202;
+  static const String smsAddNowActionId = 'add_now';
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
@@ -62,8 +64,8 @@ class NotificationService {
           const AndroidNotificationChannel(
             smsChannelId,
             'Detected SMS Transactions',
-            description: 'On-device detected bank and UPI SMS notifications',
-            importance: Importance.defaultImportance,
+            description: 'Instant on-device alerts for detected bank and UPI SMS',
+            importance: Importance.high,
           ),
         );
       }
@@ -72,6 +74,17 @@ class NotificationService {
     }
 
     _initialized = true;
+  }
+
+  /// Returns launch details if the app was cold-started by tapping a notification
+  /// or notification action (e.g. `add_now`).
+  Future<NotificationAppLaunchDetails?> getLaunchDetails() async {
+    if (!_isAndroidSupported) return null;
+    try {
+      return await _plugin.getNotificationAppLaunchDetails();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Requests Android 13+ `POST_NOTIFICATIONS` permission.
@@ -147,7 +160,7 @@ class NotificationService {
     );
   }
 
-  /// Displays a local notification when an Indian bank/UPI SMS is queued.
+  /// Displays a high-priority local notification when an Indian bank/UPI SMS is queued.
   Future<void> showDetectedSmsAlert({
     required String smsQueueId,
     required String type,
@@ -157,22 +170,31 @@ class NotificationService {
     await initialize();
     final amountStr = CurrencyFormatter.formatPaise(amountPaise);
     final direction = type == TransactionTypes.income ? 'Credited' : 'Spent';
-    final payee = (merchant != null && merchant.isNotEmpty) ? ' · $merchant' : '';
+    final payee =
+        (merchant != null && merchant.trim().isNotEmpty) ? ' · ${merchant.trim()}' : '';
 
     await _safeShow(
-      id: _stableNotificationId('sms:$smsQueueId'),
-      title: 'SMS Detected: $direction $amountStr',
-      body: 'Tap to review & approve$payee',
+      id: smsNotificationId,
+      title: '₹ledger — Bank/UPI SMS Detected',
+      body: '$direction $amountStr$payee • Tap to add',
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           smsChannelId,
           'Detected SMS Transactions',
-          channelDescription: 'On-device detected bank and UPI SMS notifications',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
+          channelDescription:
+              'Instant on-device alerts for detected bank and UPI SMS',
+          importance: Importance.high,
+          priority: Priority.high,
+          actions: <AndroidNotificationAction>[
+            AndroidNotificationAction(
+              smsAddNowActionId,
+              'Add Now',
+              showsUserInterface: true,
+            ),
+          ],
         ),
       ),
-      payload: '/sms-inbox',
+      payload: '/sms-inbox?smsId=$smsQueueId',
     );
   }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:rupeeledger/core/database/database_provider.dart';
@@ -63,16 +64,20 @@ class _RupeeLedgerAppState extends ConsumerState<RupeeLedgerApp> {
     // 1. Initialize lock state & FLAG_SECURE screenshot protection.
     ref.read(appLockProvider);
 
-    // 2. Initialize local notifications and handle tap payloads.
+    // 2. Initialize local notifications and handle tap / cold-start payloads.
     try {
-      await ref.read(notificationServiceProvider).initialize(
-        onNotificationTap: (response) {
-          final payload = response.payload;
-          if (payload != null && payload.isNotEmpty && mounted) {
-            ref.read(appRouterProvider).go(payload);
-          }
-        },
+      final notifier = ref.read(notificationServiceProvider);
+      await notifier.initialize(
+        onNotificationTap: _handleNotificationResponse,
       );
+      final launchDetails = await notifier.getLaunchDetails();
+      final launchResponse = launchDetails?.notificationResponse;
+      if (launchDetails != null &&
+          launchDetails.didNotificationLaunchApp &&
+          launchResponse != null &&
+          mounted) {
+        _handleNotificationResponse(launchResponse);
+      }
     } catch (_) {
       // Safe no-op in widget tests or non-Android hosts where plugin
       // platform instance is uninitialized.
@@ -148,10 +153,42 @@ class _RupeeLedgerAppState extends ConsumerState<RupeeLedgerApp> {
     }
   }
 
+  void _handleNotificationResponse(NotificationResponse response) {
+    if (!mounted) return;
+    final payload = response.payload;
+    if (response.actionId == NotificationService.smsAddNowActionId) {
+      final payloadUri = payload != null && payload.isNotEmpty
+          ? Uri.tryParse(payload)
+          : null;
+      final query = <String, String>{
+        ...?payloadUri?.queryParameters,
+        'action': 'approveLatest',
+      };
+      final target = Uri(
+        path: AppRoutes.smsInbox,
+        queryParameters: query,
+      ).toString();
+      ref.read(appRouterProvider).go(target);
+      return;
+    }
+    if (payload != null && payload.isNotEmpty) {
+      ref.read(appRouterProvider).go(payload);
+    }
+  }
+
   void _handleExternalUri(Uri uri) {
     if (uri.scheme == 'rupeeledger' && uri.host == 'quick-add') {
       final target = Uri(
         path: AppRoutes.quickAdd,
+        queryParameters:
+            uri.queryParameters.isEmpty ? null : uri.queryParameters,
+      ).toString();
+      ref.read(appRouterProvider).go(target);
+      return;
+    }
+    if (uri.scheme == 'rupeeledger' && uri.host == 'sms-inbox') {
+      final target = Uri(
+        path: AppRoutes.smsInbox,
         queryParameters:
             uri.queryParameters.isEmpty ? null : uri.queryParameters,
       ).toString();
@@ -178,7 +215,7 @@ class _RupeeLedgerAppState extends ConsumerState<RupeeLedgerApp> {
     ref.listen(recentTransactionsProvider, (_, _) => _syncHomeWidget());
 
     return MaterialApp.router(
-      title: 'RupeeLedger',
+      title: '₹ledger',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

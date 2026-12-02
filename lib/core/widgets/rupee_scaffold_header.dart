@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:rupeeledger/core/router/shell_scope.dart';
 import 'package:rupeeledger/core/theme/app_theme.dart';
 import 'package:rupeeledger/core/theme/rupee_colors.dart';
 
-/// Minimalist flat page header with optional subtitle and trailing actions.
+/// Minimalist flat page header with optional subtitle, trailing actions,
+/// and an automatic top-right menu button when inside [RupeeShellScope].
 class RupeeScaffoldHeader extends StatelessWidget {
   const RupeeScaffoldHeader({
     super.key,
@@ -10,6 +12,7 @@ class RupeeScaffoldHeader extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.trailing,
+    this.showMenuButton = true,
     this.padding = const EdgeInsets.fromLTRB(
       AppTheme.pageHorizontalPadding,
       12,
@@ -23,6 +26,7 @@ class RupeeScaffoldHeader extends StatelessWidget {
   final String? subtitle;
   final Widget? leading;
   final Widget? trailing;
+  final bool showMenuButton;
   final EdgeInsetsGeometry padding;
   final bool showBottomBorder;
 
@@ -30,6 +34,8 @@ class RupeeScaffoldHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.rupeeColors;
     final textTheme = Theme.of(context).textTheme;
+    final shellScope = RupeeShellScope.maybeOf(context);
+    final shouldShowMenu = showMenuButton && shellScope != null;
 
     return Container(
       padding: padding,
@@ -62,6 +68,15 @@ class RupeeScaffoldHeader extends StatelessWidget {
           if (trailing != null) ...[
             const SizedBox(width: 12),
             trailing!,
+          ],
+          if (shouldShowMenu) ...[
+            SizedBox(width: trailing != null ? 4 : 12),
+            IconButton(
+              icon: const Icon(Icons.menu),
+              tooltip: 'Menu',
+              color: colors.textPrimary,
+              onPressed: shellScope.openMoreDrawer,
+            ),
           ],
         ],
       ),

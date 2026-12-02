@@ -59,6 +59,29 @@ final categoriesProvider = StreamProvider<List<Category>>((ref) {
       .watch();
 });
 
+/// Reactive stream of non-archived sub-categories ordered by `sortOrder` and `name`.
+final subCategoriesProvider = StreamProvider<List<SubCategory>>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return (db.select(db.subCategories)
+        ..where((s) => s.isArchived.equals(false))
+        ..orderBy([
+          (s) => OrderingTerm.asc(s.sortOrder),
+          (s) => OrderingTerm.asc(s.name),
+        ]))
+      .watch();
+});
+
+/// Reactive stream of all sub-categories (including archived).
+final allSubCategoriesProvider = StreamProvider<List<SubCategory>>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return (db.select(db.subCategories)
+        ..orderBy([
+          (s) => OrderingTerm.asc(s.sortOrder),
+          (s) => OrderingTerm.asc(s.name),
+        ]))
+      .watch();
+});
+
 /// Reactive stream of recent transactions (newest first).
 final recentTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
   final db = ref.watch(appDatabaseProvider);

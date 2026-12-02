@@ -111,7 +111,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              Text('Unlock RupeeLedger', style: textTheme.headlineSmall),
+              Text('Unlock ₹ledger', style: textTheme.headlineSmall),
               const SizedBox(height: 6),
               Text(
                 'Enter your $dotCount-digit PIN to continue',

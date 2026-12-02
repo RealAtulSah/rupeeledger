@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rupeeledger/core/database/app_database.dart';
@@ -9,10 +10,56 @@ import 'package:rupeeledger/core/theme/app_theme.dart';
 import 'package:rupeeledger/core/theme/rupee_colors.dart';
 import 'package:rupeeledger/core/widgets/widgets.dart';
 
-/// Settings & tools hub for Accounts, Categories, SMS Inbox, Security, Backup,
-/// and Theme Mode preference persisted in [AppSettings].
+/// Top-right end drawer hosting ₹ledger management links, appearance toggle,
+/// and developer credit.
+class MoreDrawer extends ConsumerWidget {
+  const MoreDrawer({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.rupeeColors;
+
+    return Drawer(
+      elevation: 0,
+      width: 320,
+      backgroundColor: colors.background,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      child: SafeArea(
+        child: MoreMenuContent(
+          onNavigate: () => RupeeShellScope.maybeOf(context)?.closeMoreDrawer(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fallback full-screen wrapper around [MoreMenuContent].
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return const Scaffold(
+      body: SafeArea(
+        child: MoreMenuContent(),
+      ),
+    );
+  }
+}
+
+/// Shared menu content for Accounts, Categories, SMS Inbox, Security,
+/// Backup & Export, Theme Mode preference, ₹ledger brand card, and developer credit.
+class MoreMenuContent extends ConsumerWidget {
+  const MoreMenuContent({
+    super.key,
+    this.onNavigate,
+  });
+
+  final VoidCallback? onNavigate;
+
+  static const MethodChannel _launcherChannel =
+      MethodChannel('com.rupeeledger.app/launcher');
+  static const String _developerUrl = 'https://atulsah.in';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,181 +68,252 @@ class MoreScreen extends ConsumerWidget {
     final pendingSmsCount = ref.watch(pendingSmsCountProvider).value ?? 0;
     final currentThemeMode = settingsAsync.value?.themeMode ?? 'system';
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            const RupeeScaffoldHeader(
-              title: 'More',
-              subtitle: 'Accounts, automation, security, and appearance',
-            ),
-            Padding(
-              padding: AppTheme.horizontalPagePadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Ledger Management',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  FlatCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        _NavRow(
-                          icon: Icons.account_balance_wallet_outlined,
-                          title: 'Accounts & Cards',
-                          subtitle: 'Cash, Bank, UPI, Credit Cards, and Wallets',
-                          onTap: () => context.push(AppRoutes.accounts),
+    void navigateTo(String route) {
+      onNavigate?.call();
+      RupeeShellScope.maybeOf(context)?.closeMoreDrawer();
+      context.push(route);
+    }
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        const RupeeScaffoldHeader(
+          title: 'More',
+          subtitle: 'Accounts, automation, security, and appearance',
+          showMenuButton: false,
+        ),
+        Padding(
+          padding: AppTheme.horizontalPagePadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Ledger Management',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: 8),
+              FlatCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _NavRow(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'Accounts & Cards',
+                      subtitle: 'Cash, Bank, UPI, Credit Cards, and Wallets',
+                      onTap: () => navigateTo(AppRoutes.accounts),
+                    ),
+                    Divider(height: 1, color: colors.border),
+                    _NavRow(
+                      icon: Icons.category_outlined,
+                      title: 'Categories',
+                      subtitle: 'Customize categories & sub-categories',
+                      onTap: () => navigateTo(AppRoutes.categories),
+                    ),
+                    Divider(height: 1, color: colors.border),
+                    _NavRow(
+                      icon: Icons.sms_outlined,
+                      title: 'Bank & UPI SMS Inbox',
+                      subtitle: '100% on-device SMS detection queue',
+                      trailing: pendingSmsCount > 0
+                          ? SemanticBadge(
+                              label: '$pendingSmsCount pending',
+                              tone: SemanticTone.warning,
+                              compact: true,
+                            )
+                          : null,
+                      onTap: () => navigateTo(AppRoutes.smsInbox),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Security & Data',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: 8),
+              FlatCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _NavRow(
+                      icon: Icons.shield_outlined,
+                      title: 'Security & App Lock',
+                      subtitle: 'PIN, biometrics, auto-lock, screenshot lock',
+                      onTap: () => navigateTo(AppRoutes.securitySettings),
+                    ),
+                    Divider(height: 1, color: colors.border),
+                    _NavRow(
+                      icon: Icons.download_outlined,
+                      title: 'Backup, Restore & Export',
+                      subtitle: 'Full JSON backup, CSV ledger, PDF statement',
+                      onTap: () => navigateTo(AppRoutes.backupExport),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Appearance',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: 8),
+              FlatCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Theme Mode',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Flat minimalist light and dark surfaces',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 'system',
+                          icon: Icon(Icons.brightness_auto_outlined, size: 17),
+                          label: Text('System'),
                         ),
-                        Divider(height: 1, color: colors.border),
-                        _NavRow(
-                          icon: Icons.category_outlined,
-                          title: 'Categories',
-                          subtitle: 'Customize income & expense categories',
-                          onTap: () => context.push(AppRoutes.categories),
+                        ButtonSegment(
+                          value: 'light',
+                          icon: Icon(Icons.light_mode_outlined, size: 17),
+                          label: Text('Light'),
                         ),
-                        Divider(height: 1, color: colors.border),
-                        _NavRow(
-                          icon: Icons.sms_outlined,
-                          title: 'Bank & UPI SMS Inbox',
-                          subtitle: '100% on-device SMS detection queue',
-                          trailing: pendingSmsCount > 0
-                              ? SemanticBadge(
-                                  label: '$pendingSmsCount pending',
-                                  tone: SemanticTone.warning,
-                                  compact: true,
-                                )
-                              : null,
-                          onTap: () => context.push(AppRoutes.smsInbox),
+                        ButtonSegment(
+                          value: 'dark',
+                          icon: Icon(Icons.dark_mode_outlined, size: 17),
+                          label: Text('Dark'),
                         ),
                       ],
+                      selected: {
+                        if (currentThemeMode == 'light' ||
+                            currentThemeMode == 'dark')
+                          currentThemeMode
+                        else
+                          'system',
+                      },
+                      onSelectionChanged: (selection) =>
+                          _updateThemeMode(ref, selection.first),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Security & Data',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  FlatCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        _NavRow(
-                          icon: Icons.shield_outlined,
-                          title: 'Security & App Lock',
-                          subtitle: 'PIN, biometrics, auto-lock, screenshot lock',
-                          onTap: () => context.push(AppRoutes.securitySettings),
-                        ),
-                        Divider(height: 1, color: colors.border),
-                        _NavRow(
-                          icon: Icons.download_outlined,
-                          title: 'Backup, Restore & Export',
-                          subtitle: 'Full JSON backup, CSV ledger, PDF statement',
-                          onTap: () => context.push(AppRoutes.backupExport),
-                        ),
-                      ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              FlatCard(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 52,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: Image.asset(
+                        'assets/images/rupeeledger_logo.png',
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Appearance',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  FlatCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Theme Mode',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Flat minimalist light and dark surfaces',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 12),
-                        SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(
-                              value: 'system',
-                              icon: Icon(Icons.brightness_auto_outlined, size: 17),
-                              label: Text('System'),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '₹ledger',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Offline-first personal ledger • v1.0.0',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              FlatCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Developed by Atul Sah',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () => _openDeveloperUrl(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                _developerUrl,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      color: colors.transfer,
+                                      fontWeight: FontWeight.w600,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: colors.transfer,
+                                    ),
+                              ),
                             ),
-                            ButtonSegment(
-                              value: 'light',
-                              icon: Icon(Icons.light_mode_outlined, size: 17),
-                              label: Text('Light'),
-                            ),
-                            ButtonSegment(
-                              value: 'dark',
-                              icon: Icon(Icons.dark_mode_outlined, size: 17),
-                              label: Text('Dark'),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.open_in_new,
+                              size: 14,
+                              color: colors.transfer,
                             ),
                           ],
-                          selected: {
-                            if (currentThemeMode == 'light' ||
-                                currentThemeMode == 'dark')
-                              currentThemeMode
-                            else
-                              'system',
-                          },
-                          onSelectionChanged: (selection) =>
-                              _updateThemeMode(ref, selection.first),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  FlatCard(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 64,
-                          height: 52,
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: colors.border),
-                          ),
-                          child: Image.asset(
-                            'assets/images/rupeeledger_logo.png',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'RupeeLedger',
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Offline-first personal ledger • v1.0.0',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+      ],
     );
+  }
+
+  Future<void> _openDeveloperUrl(BuildContext context) async {
+    try {
+      await _launcherChannel.invokeMethod<void>(
+        'openUrl',
+        <String, String>{'url': _developerUrl},
+      );
+    } catch (_) {
+      await Clipboard.setData(const ClipboardData(text: _developerUrl));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Copied $_developerUrl to clipboard'),
+        ),
+      );
+    }
   }
 
   Future<void> _updateThemeMode(WidgetRef ref, String mode) async {

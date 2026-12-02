@@ -95,6 +95,23 @@ class Categories extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+class SubCategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get categoryId => text().references(
+        Categories,
+        #id,
+        onDelete: KeyAction.cascade,
+      )();
+  TextColumn get name => text()();
+  BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class Transactions extends Table {
   TextColumn get id => text()();
   TextColumn get type => text()();
@@ -106,6 +123,11 @@ class Transactions extends Table {
       text().nullable().references(Accounts, #id)();
   TextColumn get categoryId =>
       text().nullable().references(Categories, #id)();
+  TextColumn get subCategoryId => text().nullable().references(
+        SubCategories,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
   TextColumn get title => text()();
   TextColumn get note => text().nullable()();
   TextColumn get merchant => text().nullable()();
@@ -146,6 +168,11 @@ class RecurringRules extends Table {
       text().nullable().references(Accounts, #id)();
   TextColumn get categoryId =>
       text().nullable().references(Categories, #id)();
+  TextColumn get subCategoryId => text().nullable().references(
+        SubCategories,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
   TextColumn get frequency => text()();
   IntColumn get intervalCount => integer().withDefault(const Constant(1))();
   DateTimeColumn get nextDueAt => dateTime()();
@@ -277,6 +304,11 @@ class SmsQueue extends Table {
       text().nullable().references(Accounts, #id)();
   TextColumn get suggestedCategoryId =>
       text().nullable().references(Categories, #id)();
+  TextColumn get subCategoryId => text().nullable().references(
+        SubCategories,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
   TextColumn get status =>
       text().withDefault(const Constant(SmsStatuses.pending))();
   TextColumn get transactionId => text().nullable().references(

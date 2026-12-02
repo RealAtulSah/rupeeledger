@@ -1,6 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Strictly offline-first: NO android.permission.INTERNET in main manifest -->
+    <!-- Strictly offline-first: remove transitive INTERNET / ACCESS_NETWORK_STATE -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
@@ -12,7 +15,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:label="RupeeLedger"
+        android:label="₹ledger"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round">
@@ -47,6 +50,15 @@
                 <data
                     android:scheme="rupeeledger"
                     android:host="quick-add" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="rupeeledger"
+                    android:host="sms-inbox" />
             </intent-filter>
         </activity>
 

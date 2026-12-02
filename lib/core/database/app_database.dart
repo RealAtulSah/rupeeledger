@@ -9,6 +9,7 @@ part 'app_database.g.dart';
   tables: [
     Accounts,
     Categories,
+    SubCategories,
     Transactions,
     TransactionTags,
     RecurringRules,
@@ -29,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration {
@@ -37,6 +38,15 @@ class AppDatabase extends _$AppDatabase {
       onCreate: (Migrator m) async {
         await m.createAll();
         await seedInitialData(this);
+      },
+      onUpgrade: (Migrator m, int from, int to) async {
+        if (from < 2) {
+          await m.createTable(subCategories);
+          await m.addColumn(transactions, transactions.subCategoryId);
+          await m.addColumn(recurringRules, recurringRules.subCategoryId);
+          await m.addColumn(smsQueue, smsQueue.subCategoryId);
+          await seedDefaultSubCategories(this);
+        }
       },
       beforeOpen: (OpeningDetails details) async {
         await customStatement('PRAGMA foreign_keys = ON');

@@ -48,14 +48,6 @@ class QuickAddWidgetProvider : HomeWidgetProvider() {
                         uri = Uri.parse("rupeeledger://quick-add?type=income")
                     )
                 )
-                setOnClickPendingIntent(
-                    R.id.btn_transfer,
-                    createLaunchIntent(
-                        context,
-                        requestCode = 103,
-                        uri = Uri.parse("rupeeledger://quick-add?type=transfer")
-                    )
-                )
             }
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }

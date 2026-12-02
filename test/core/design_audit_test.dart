@@ -81,20 +81,71 @@ void main() {
     expect(violations, isEmpty, reason: 'XML gradient violations found:\n${violations.join('\n')}');
   });
 
-  test('android/app/src/main/AndroidManifest.xml declares ZERO INTERNET permission', () {
+  test('android/app/src/main/AndroidManifest.xml grants ZERO INTERNET permission (and removes transitive INTERNET if present)', () {
     final manifest = File(
       '${root.path}${Platform.pathSeparator}android${Platform.pathSeparator}app${Platform.pathSeparator}src${Platform.pathSeparator}main${Platform.pathSeparator}AndroidManifest.xml',
     );
     expect(manifest.existsSync(), isTrue);
 
-    // Strip XML comments before asserting absence of android.permission.INTERNET.
+    // Strip XML comments before inspecting <uses-permission> declarations.
     final stripped = manifest
+        .readAsStringSync()
+        .replaceAll(RegExp(r'<!--[\s\S]*?-->'), '');
+
+    final usesPermissionTags = RegExp(
+      r'<uses-permission\b[^>]*>',
+      dotAll: true,
+    ).allMatches(stripped);
+
+    for (final match in usesPermissionTags) {
+      final tag = match.group(0)!;
+      if (tag.contains('android.permission.INTERNET') ||
+          tag.contains('android.permission.ACCESS_NETWORK_STATE')) {
+        expect(
+          RegExp(r'''tools:node\s*=\s*["']remove["']''').hasMatch(tag),
+          isTrue,
+          reason:
+              'Main AndroidManifest.xml must never grant network permissions; only tools:node="remove" is allowed. Found: $tag',
+        );
+      }
+    }
+
+    // Confirm INTERNET is explicitly blocked with tools:node="remove".
+    final hasInternetRemove = usesPermissionTags.any((m) {
+      final tag = m.group(0)!;
+      return tag.contains('android.permission.INTERNET') &&
+          RegExp(r'''tools:node\s*=\s*["']remove["']''').hasMatch(tag);
+    });
+    expect(
+      hasInternetRemove,
+      isTrue,
+      reason:
+          'Main AndroidManifest.xml must explicitly strip transitive INTERNET permission via tools:node="remove".',
+    );
+  });
+
+  test('merged release AndroidManifest.xml (when built) contains ZERO INTERNET permission', () {
+    final mergedManifest = File(
+      '${root.path}${Platform.pathSeparator}build${Platform.pathSeparator}app${Platform.pathSeparator}intermediates${Platform.pathSeparator}merged_manifest${Platform.pathSeparator}release${Platform.pathSeparator}processReleaseMainManifest${Platform.pathSeparator}AndroidManifest.xml',
+    );
+    if (!mergedManifest.existsSync()) {
+      return;
+    }
+
+    final stripped = mergedManifest
         .readAsStringSync()
         .replaceAll(RegExp(r'<!--[\s\S]*?-->'), '');
     expect(
       stripped.contains('android.permission.INTERNET'),
       isFalse,
-      reason: 'Main AndroidManifest.xml must remain strictly offline-first with zero INTERNET permission.',
+      reason:
+          'Merged release AndroidManifest.xml must contain ZERO android.permission.INTERNET.',
+    );
+    expect(
+      stripped.contains('android.permission.ACCESS_NETWORK_STATE'),
+      isFalse,
+      reason:
+          'Merged release AndroidManifest.xml must contain ZERO android.permission.ACCESS_NETWORK_STATE.',
     );
   });
 }

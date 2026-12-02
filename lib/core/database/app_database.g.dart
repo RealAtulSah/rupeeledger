@@ -1378,6 +1378,475 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   }
 }
 
+class $SubCategoriesTable extends SubCategories
+    with TableInfo<$SubCategoriesTable, SubCategory> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta(
+    'isDefault',
+  );
+  @override
+  late final GeneratedColumn<bool> isDefault = GeneratedColumn<bool>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_default" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    categoryId,
+    name,
+    isDefault,
+    isArchived,
+    sortOrder,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sub_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SubCategory> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_default')) {
+      context.handle(
+        _isDefaultMeta,
+        isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SubCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SubCategory(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_default'],
+      )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SubCategoriesTable createAlias(String alias) {
+    return $SubCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class SubCategory extends DataClass implements Insertable<SubCategory> {
+  final String id;
+  final String categoryId;
+  final String name;
+  final bool isDefault;
+  final bool isArchived;
+  final int sortOrder;
+  final DateTime createdAt;
+  const SubCategory({
+    required this.id,
+    required this.categoryId,
+    required this.name,
+    required this.isDefault,
+    required this.isArchived,
+    required this.sortOrder,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['category_id'] = Variable<String>(categoryId);
+    map['name'] = Variable<String>(name);
+    map['is_default'] = Variable<bool>(isDefault);
+    map['is_archived'] = Variable<bool>(isArchived);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SubCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return SubCategoriesCompanion(
+      id: Value(id),
+      categoryId: Value(categoryId),
+      name: Value(name),
+      isDefault: Value(isDefault),
+      isArchived: Value(isArchived),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SubCategory.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SubCategory(
+      id: serializer.fromJson<String>(json['id']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      name: serializer.fromJson<String>(json['name']),
+      isDefault: serializer.fromJson<bool>(json['isDefault']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'name': serializer.toJson<String>(name),
+      'isDefault': serializer.toJson<bool>(isDefault),
+      'isArchived': serializer.toJson<bool>(isArchived),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SubCategory copyWith({
+    String? id,
+    String? categoryId,
+    String? name,
+    bool? isDefault,
+    bool? isArchived,
+    int? sortOrder,
+    DateTime? createdAt,
+  }) => SubCategory(
+    id: id ?? this.id,
+    categoryId: categoryId ?? this.categoryId,
+    name: name ?? this.name,
+    isDefault: isDefault ?? this.isDefault,
+    isArchived: isArchived ?? this.isArchived,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SubCategory copyWithCompanion(SubCategoriesCompanion data) {
+    return SubCategory(
+      id: data.id.present ? data.id.value : this.id,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      name: data.name.present ? data.name.value : this.name,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubCategory(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    categoryId,
+    name,
+    isDefault,
+    isArchived,
+    sortOrder,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SubCategory &&
+          other.id == this.id &&
+          other.categoryId == this.categoryId &&
+          other.name == this.name &&
+          other.isDefault == this.isDefault &&
+          other.isArchived == this.isArchived &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt);
+}
+
+class SubCategoriesCompanion extends UpdateCompanion<SubCategory> {
+  final Value<String> id;
+  final Value<String> categoryId;
+  final Value<String> name;
+  final Value<bool> isDefault;
+  final Value<bool> isArchived;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const SubCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubCategoriesCompanion.insert({
+    required String id,
+    required String categoryId,
+    required String name,
+    this.isDefault = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       categoryId = Value(categoryId),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<SubCategory> custom({
+    Expression<String>? id,
+    Expression<String>? categoryId,
+    Expression<String>? name,
+    Expression<bool>? isDefault,
+    Expression<bool>? isArchived,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (categoryId != null) 'category_id': categoryId,
+      if (name != null) 'name': name,
+      if (isDefault != null) 'is_default': isDefault,
+      if (isArchived != null) 'is_archived': isArchived,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? categoryId,
+    Value<String>? name,
+    Value<bool>? isDefault,
+    Value<bool>? isArchived,
+    Value<int>? sortOrder,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return SubCategoriesCompanion(
+      id: id ?? this.id,
+      categoryId: categoryId ?? this.categoryId,
+      name: name ?? this.name,
+      isDefault: isDefault ?? this.isDefault,
+      isArchived: isArchived ?? this.isArchived,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isDefault.present) {
+      map['is_default'] = Variable<bool>(isDefault.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransactionsTable extends Transactions
     with TableInfo<$TransactionsTable, Transaction> {
   @override
@@ -1453,6 +1922,20 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES categories (id)',
+    ),
+  );
+  static const VerificationMeta _subCategoryIdMeta = const VerificationMeta(
+    'subCategoryId',
+  );
+  @override
+  late final GeneratedColumn<String> subCategoryId = GeneratedColumn<String>(
+    'sub_category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sub_categories (id) ON DELETE SET NULL',
     ),
   );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
@@ -1569,6 +2052,7 @@ class $TransactionsTable extends Transactions
     accountId,
     toAccountId,
     categoryId,
+    subCategoryId,
     title,
     note,
     merchant,
@@ -1637,6 +2121,15 @@ class $TransactionsTable extends Transactions
       context.handle(
         _categoryIdMeta,
         categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('sub_category_id')) {
+      context.handle(
+        _subCategoryIdMeta,
+        subCategoryId.isAcceptableOrUnknown(
+          data['sub_category_id']!,
+          _subCategoryIdMeta,
+        ),
       );
     }
     if (data.containsKey('title')) {
@@ -1752,6 +2245,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
       ),
+      subCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sub_category_id'],
+      ),
       title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}title'],
@@ -1808,6 +2305,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String accountId;
   final String? toAccountId;
   final String? categoryId;
+  final String? subCategoryId;
   final String title;
   final String? note;
   final String? merchant;
@@ -1825,6 +2323,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     required this.accountId,
     this.toAccountId,
     this.categoryId,
+    this.subCategoryId,
     required this.title,
     this.note,
     this.merchant,
@@ -1848,6 +2347,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     }
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || subCategoryId != null) {
+      map['sub_category_id'] = Variable<String>(subCategoryId);
     }
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || note != null) {
@@ -1886,6 +2388,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
+      subCategoryId: subCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subCategoryId),
       title: Value(title),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       merchant: merchant == null && nullToAbsent
@@ -1921,6 +2426,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       accountId: serializer.fromJson<String>(json['accountId']),
       toAccountId: serializer.fromJson<String?>(json['toAccountId']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
+      subCategoryId: serializer.fromJson<String?>(json['subCategoryId']),
       title: serializer.fromJson<String>(json['title']),
       note: serializer.fromJson<String?>(json['note']),
       merchant: serializer.fromJson<String?>(json['merchant']),
@@ -1943,6 +2449,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'accountId': serializer.toJson<String>(accountId),
       'toAccountId': serializer.toJson<String?>(toAccountId),
       'categoryId': serializer.toJson<String?>(categoryId),
+      'subCategoryId': serializer.toJson<String?>(subCategoryId),
       'title': serializer.toJson<String>(title),
       'note': serializer.toJson<String?>(note),
       'merchant': serializer.toJson<String?>(merchant),
@@ -1963,6 +2470,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     String? accountId,
     Value<String?> toAccountId = const Value.absent(),
     Value<String?> categoryId = const Value.absent(),
+    Value<String?> subCategoryId = const Value.absent(),
     String? title,
     Value<String?> note = const Value.absent(),
     Value<String?> merchant = const Value.absent(),
@@ -1980,6 +2488,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     accountId: accountId ?? this.accountId,
     toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    subCategoryId: subCategoryId.present
+        ? subCategoryId.value
+        : this.subCategoryId,
     title: title ?? this.title,
     note: note.present ? note.value : this.note,
     merchant: merchant.present ? merchant.value : this.merchant,
@@ -2009,6 +2520,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
+      subCategoryId: data.subCategoryId.present
+          ? data.subCategoryId.value
+          : this.subCategoryId,
       title: data.title.present ? data.title.value : this.title,
       note: data.note.present ? data.note.value : this.note,
       merchant: data.merchant.present ? data.merchant.value : this.merchant,
@@ -2041,6 +2555,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('accountId: $accountId, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('categoryId: $categoryId, ')
+          ..write('subCategoryId: $subCategoryId, ')
           ..write('title: $title, ')
           ..write('note: $note, ')
           ..write('merchant: $merchant, ')
@@ -2063,6 +2578,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     accountId,
     toAccountId,
     categoryId,
+    subCategoryId,
     title,
     note,
     merchant,
@@ -2084,6 +2600,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.accountId == this.accountId &&
           other.toAccountId == this.toAccountId &&
           other.categoryId == this.categoryId &&
+          other.subCategoryId == this.subCategoryId &&
           other.title == this.title &&
           other.note == this.note &&
           other.merchant == this.merchant &&
@@ -2103,6 +2620,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<String> accountId;
   final Value<String?> toAccountId;
   final Value<String?> categoryId;
+  final Value<String?> subCategoryId;
   final Value<String> title;
   final Value<String?> note;
   final Value<String?> merchant;
@@ -2121,6 +2639,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.accountId = const Value.absent(),
     this.toAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
+    this.subCategoryId = const Value.absent(),
     this.title = const Value.absent(),
     this.note = const Value.absent(),
     this.merchant = const Value.absent(),
@@ -2140,6 +2659,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     required String accountId,
     this.toAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
+    this.subCategoryId = const Value.absent(),
     required String title,
     this.note = const Value.absent(),
     this.merchant = const Value.absent(),
@@ -2166,6 +2686,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<String>? accountId,
     Expression<String>? toAccountId,
     Expression<String>? categoryId,
+    Expression<String>? subCategoryId,
     Expression<String>? title,
     Expression<String>? note,
     Expression<String>? merchant,
@@ -2185,6 +2706,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (accountId != null) 'account_id': accountId,
       if (toAccountId != null) 'to_account_id': toAccountId,
       if (categoryId != null) 'category_id': categoryId,
+      if (subCategoryId != null) 'sub_category_id': subCategoryId,
       if (title != null) 'title': title,
       if (note != null) 'note': note,
       if (merchant != null) 'merchant': merchant,
@@ -2206,6 +2728,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<String>? accountId,
     Value<String?>? toAccountId,
     Value<String?>? categoryId,
+    Value<String?>? subCategoryId,
     Value<String>? title,
     Value<String?>? note,
     Value<String?>? merchant,
@@ -2225,6 +2748,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       accountId: accountId ?? this.accountId,
       toAccountId: toAccountId ?? this.toAccountId,
       categoryId: categoryId ?? this.categoryId,
+      subCategoryId: subCategoryId ?? this.subCategoryId,
       title: title ?? this.title,
       note: note ?? this.note,
       merchant: merchant ?? this.merchant,
@@ -2259,6 +2783,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     }
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (subCategoryId.present) {
+      map['sub_category_id'] = Variable<String>(subCategoryId.value);
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
@@ -2305,6 +2832,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('accountId: $accountId, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('categoryId: $categoryId, ')
+          ..write('subCategoryId: $subCategoryId, ')
           ..write('title: $title, ')
           ..write('note: $note, ')
           ..write('merchant: $merchant, ')
@@ -2674,6 +3202,20 @@ class $RecurringRulesTable extends RecurringRules
       'REFERENCES categories (id)',
     ),
   );
+  static const VerificationMeta _subCategoryIdMeta = const VerificationMeta(
+    'subCategoryId',
+  );
+  @override
+  late final GeneratedColumn<String> subCategoryId = GeneratedColumn<String>(
+    'sub_category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sub_categories (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _frequencyMeta = const VerificationMeta(
     'frequency',
   );
@@ -2820,6 +3362,7 @@ class $RecurringRulesTable extends RecurringRules
     accountId,
     toAccountId,
     categoryId,
+    subCategoryId,
     frequency,
     intervalCount,
     nextDueAt,
@@ -2898,6 +3441,15 @@ class $RecurringRulesTable extends RecurringRules
       context.handle(
         _categoryIdMeta,
         categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('sub_category_id')) {
+      context.handle(
+        _subCategoryIdMeta,
+        subCategoryId.isAcceptableOrUnknown(
+          data['sub_category_id']!,
+          _subCategoryIdMeta,
+        ),
       );
     }
     if (data.containsKey('frequency')) {
@@ -3029,6 +3581,10 @@ class $RecurringRulesTable extends RecurringRules
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
       ),
+      subCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sub_category_id'],
+      ),
       frequency: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}frequency'],
@@ -3094,6 +3650,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
   final String accountId;
   final String? toAccountId;
   final String? categoryId;
+  final String? subCategoryId;
   final String frequency;
   final int intervalCount;
   final DateTime nextDueAt;
@@ -3114,6 +3671,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     required this.accountId,
     this.toAccountId,
     this.categoryId,
+    this.subCategoryId,
     required this.frequency,
     required this.intervalCount,
     required this.nextDueAt,
@@ -3140,6 +3698,9 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     }
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || subCategoryId != null) {
+      map['sub_category_id'] = Variable<String>(subCategoryId);
     }
     map['frequency'] = Variable<String>(frequency);
     map['interval_count'] = Variable<int>(intervalCount);
@@ -3175,6 +3736,9 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
+      subCategoryId: subCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subCategoryId),
       frequency: Value(frequency),
       intervalCount: Value(intervalCount),
       nextDueAt: Value(nextDueAt),
@@ -3207,6 +3771,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       accountId: serializer.fromJson<String>(json['accountId']),
       toAccountId: serializer.fromJson<String?>(json['toAccountId']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
+      subCategoryId: serializer.fromJson<String?>(json['subCategoryId']),
       frequency: serializer.fromJson<String>(json['frequency']),
       intervalCount: serializer.fromJson<int>(json['intervalCount']),
       nextDueAt: serializer.fromJson<DateTime>(json['nextDueAt']),
@@ -3234,6 +3799,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       'accountId': serializer.toJson<String>(accountId),
       'toAccountId': serializer.toJson<String?>(toAccountId),
       'categoryId': serializer.toJson<String?>(categoryId),
+      'subCategoryId': serializer.toJson<String?>(subCategoryId),
       'frequency': serializer.toJson<String>(frequency),
       'intervalCount': serializer.toJson<int>(intervalCount),
       'nextDueAt': serializer.toJson<DateTime>(nextDueAt),
@@ -3257,6 +3823,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     String? accountId,
     Value<String?> toAccountId = const Value.absent(),
     Value<String?> categoryId = const Value.absent(),
+    Value<String?> subCategoryId = const Value.absent(),
     String? frequency,
     int? intervalCount,
     DateTime? nextDueAt,
@@ -3277,6 +3844,9 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     accountId: accountId ?? this.accountId,
     toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    subCategoryId: subCategoryId.present
+        ? subCategoryId.value
+        : this.subCategoryId,
     frequency: frequency ?? this.frequency,
     intervalCount: intervalCount ?? this.intervalCount,
     nextDueAt: nextDueAt ?? this.nextDueAt,
@@ -3307,6 +3877,9 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
+      subCategoryId: data.subCategoryId.present
+          ? data.subCategoryId.value
+          : this.subCategoryId,
       frequency: data.frequency.present ? data.frequency.value : this.frequency,
       intervalCount: data.intervalCount.present
           ? data.intervalCount.value
@@ -3340,6 +3913,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
           ..write('accountId: $accountId, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('categoryId: $categoryId, ')
+          ..write('subCategoryId: $subCategoryId, ')
           ..write('frequency: $frequency, ')
           ..write('intervalCount: $intervalCount, ')
           ..write('nextDueAt: $nextDueAt, ')
@@ -3365,6 +3939,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     accountId,
     toAccountId,
     categoryId,
+    subCategoryId,
     frequency,
     intervalCount,
     nextDueAt,
@@ -3389,6 +3964,7 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
           other.accountId == this.accountId &&
           other.toAccountId == this.toAccountId &&
           other.categoryId == this.categoryId &&
+          other.subCategoryId == this.subCategoryId &&
           other.frequency == this.frequency &&
           other.intervalCount == this.intervalCount &&
           other.nextDueAt == this.nextDueAt &&
@@ -3411,6 +3987,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
   final Value<String> accountId;
   final Value<String?> toAccountId;
   final Value<String?> categoryId;
+  final Value<String?> subCategoryId;
   final Value<String> frequency;
   final Value<int> intervalCount;
   final Value<DateTime> nextDueAt;
@@ -3432,6 +4009,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     this.accountId = const Value.absent(),
     this.toAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
+    this.subCategoryId = const Value.absent(),
     this.frequency = const Value.absent(),
     this.intervalCount = const Value.absent(),
     this.nextDueAt = const Value.absent(),
@@ -3454,6 +4032,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     required String accountId,
     this.toAccountId = const Value.absent(),
     this.categoryId = const Value.absent(),
+    this.subCategoryId = const Value.absent(),
     required String frequency,
     this.intervalCount = const Value.absent(),
     required DateTime nextDueAt,
@@ -3484,6 +4063,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     Expression<String>? accountId,
     Expression<String>? toAccountId,
     Expression<String>? categoryId,
+    Expression<String>? subCategoryId,
     Expression<String>? frequency,
     Expression<int>? intervalCount,
     Expression<DateTime>? nextDueAt,
@@ -3506,6 +4086,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
       if (accountId != null) 'account_id': accountId,
       if (toAccountId != null) 'to_account_id': toAccountId,
       if (categoryId != null) 'category_id': categoryId,
+      if (subCategoryId != null) 'sub_category_id': subCategoryId,
       if (frequency != null) 'frequency': frequency,
       if (intervalCount != null) 'interval_count': intervalCount,
       if (nextDueAt != null) 'next_due_at': nextDueAt,
@@ -3532,6 +4113,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     Value<String>? accountId,
     Value<String?>? toAccountId,
     Value<String?>? categoryId,
+    Value<String?>? subCategoryId,
     Value<String>? frequency,
     Value<int>? intervalCount,
     Value<DateTime>? nextDueAt,
@@ -3554,6 +4136,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
       accountId: accountId ?? this.accountId,
       toAccountId: toAccountId ?? this.toAccountId,
       categoryId: categoryId ?? this.categoryId,
+      subCategoryId: subCategoryId ?? this.subCategoryId,
       frequency: frequency ?? this.frequency,
       intervalCount: intervalCount ?? this.intervalCount,
       nextDueAt: nextDueAt ?? this.nextDueAt,
@@ -3594,6 +4177,9 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     }
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (subCategoryId.present) {
+      map['sub_category_id'] = Variable<String>(subCategoryId.value);
     }
     if (frequency.present) {
       map['frequency'] = Variable<String>(frequency.value);
@@ -3649,6 +4235,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
           ..write('accountId: $accountId, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('categoryId: $categoryId, ')
+          ..write('subCategoryId: $subCategoryId, ')
           ..write('frequency: $frequency, ')
           ..write('intervalCount: $intervalCount, ')
           ..write('nextDueAt: $nextDueAt, ')
@@ -6678,6 +7265,20 @@ class $SmsQueueTable extends SmsQueue
           'REFERENCES categories (id)',
         ),
       );
+  static const VerificationMeta _subCategoryIdMeta = const VerificationMeta(
+    'subCategoryId',
+  );
+  @override
+  late final GeneratedColumn<String> subCategoryId = GeneratedColumn<String>(
+    'sub_category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sub_categories (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -6737,6 +7338,7 @@ class $SmsQueueTable extends SmsQueue
     parsedAccountLastFour,
     suggestedAccountId,
     suggestedCategoryId,
+    subCategoryId,
     status,
     transactionId,
     smsHash,
@@ -6838,6 +7440,15 @@ class $SmsQueueTable extends SmsQueue
         ),
       );
     }
+    if (data.containsKey('sub_category_id')) {
+      context.handle(
+        _subCategoryIdMeta,
+        subCategoryId.isAcceptableOrUnknown(
+          data['sub_category_id']!,
+          _subCategoryIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('status')) {
       context.handle(
         _statusMeta,
@@ -6918,6 +7529,10 @@ class $SmsQueueTable extends SmsQueue
         DriftSqlType.string,
         data['${effectivePrefix}suggested_category_id'],
       ),
+      subCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sub_category_id'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -6954,6 +7569,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
   final String? parsedAccountLastFour;
   final String? suggestedAccountId;
   final String? suggestedCategoryId;
+  final String? subCategoryId;
   final String status;
   final String? transactionId;
   final String smsHash;
@@ -6969,6 +7585,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
     this.parsedAccountLastFour,
     this.suggestedAccountId,
     this.suggestedCategoryId,
+    this.subCategoryId,
     required this.status,
     this.transactionId,
     required this.smsHash,
@@ -6994,6 +7611,9 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
     }
     if (!nullToAbsent || suggestedCategoryId != null) {
       map['suggested_category_id'] = Variable<String>(suggestedCategoryId);
+    }
+    if (!nullToAbsent || subCategoryId != null) {
+      map['sub_category_id'] = Variable<String>(subCategoryId);
     }
     map['status'] = Variable<String>(status);
     if (!nullToAbsent || transactionId != null) {
@@ -7024,6 +7644,9 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
       suggestedCategoryId: suggestedCategoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(suggestedCategoryId),
+      subCategoryId: subCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subCategoryId),
       status: Value(status),
       transactionId: transactionId == null && nullToAbsent
           ? const Value.absent()
@@ -7055,6 +7678,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
       suggestedCategoryId: serializer.fromJson<String?>(
         json['suggestedCategoryId'],
       ),
+      subCategoryId: serializer.fromJson<String?>(json['subCategoryId']),
       status: serializer.fromJson<String>(json['status']),
       transactionId: serializer.fromJson<String?>(json['transactionId']),
       smsHash: serializer.fromJson<String>(json['smsHash']),
@@ -7077,6 +7701,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
       ),
       'suggestedAccountId': serializer.toJson<String?>(suggestedAccountId),
       'suggestedCategoryId': serializer.toJson<String?>(suggestedCategoryId),
+      'subCategoryId': serializer.toJson<String?>(subCategoryId),
       'status': serializer.toJson<String>(status),
       'transactionId': serializer.toJson<String?>(transactionId),
       'smsHash': serializer.toJson<String>(smsHash),
@@ -7095,6 +7720,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
     Value<String?> parsedAccountLastFour = const Value.absent(),
     Value<String?> suggestedAccountId = const Value.absent(),
     Value<String?> suggestedCategoryId = const Value.absent(),
+    Value<String?> subCategoryId = const Value.absent(),
     String? status,
     Value<String?> transactionId = const Value.absent(),
     String? smsHash,
@@ -7118,6 +7744,9 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
     suggestedCategoryId: suggestedCategoryId.present
         ? suggestedCategoryId.value
         : this.suggestedCategoryId,
+    subCategoryId: subCategoryId.present
+        ? subCategoryId.value
+        : this.subCategoryId,
     status: status ?? this.status,
     transactionId: transactionId.present
         ? transactionId.value
@@ -7151,6 +7780,9 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
       suggestedCategoryId: data.suggestedCategoryId.present
           ? data.suggestedCategoryId.value
           : this.suggestedCategoryId,
+      subCategoryId: data.subCategoryId.present
+          ? data.subCategoryId.value
+          : this.subCategoryId,
       status: data.status.present ? data.status.value : this.status,
       transactionId: data.transactionId.present
           ? data.transactionId.value
@@ -7173,6 +7805,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
           ..write('parsedAccountLastFour: $parsedAccountLastFour, ')
           ..write('suggestedAccountId: $suggestedAccountId, ')
           ..write('suggestedCategoryId: $suggestedCategoryId, ')
+          ..write('subCategoryId: $subCategoryId, ')
           ..write('status: $status, ')
           ..write('transactionId: $transactionId, ')
           ..write('smsHash: $smsHash, ')
@@ -7193,6 +7826,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
     parsedAccountLastFour,
     suggestedAccountId,
     suggestedCategoryId,
+    subCategoryId,
     status,
     transactionId,
     smsHash,
@@ -7212,6 +7846,7 @@ class SmsQueueData extends DataClass implements Insertable<SmsQueueData> {
           other.parsedAccountLastFour == this.parsedAccountLastFour &&
           other.suggestedAccountId == this.suggestedAccountId &&
           other.suggestedCategoryId == this.suggestedCategoryId &&
+          other.subCategoryId == this.subCategoryId &&
           other.status == this.status &&
           other.transactionId == this.transactionId &&
           other.smsHash == this.smsHash &&
@@ -7229,6 +7864,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
   final Value<String?> parsedAccountLastFour;
   final Value<String?> suggestedAccountId;
   final Value<String?> suggestedCategoryId;
+  final Value<String?> subCategoryId;
   final Value<String> status;
   final Value<String?> transactionId;
   final Value<String> smsHash;
@@ -7245,6 +7881,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
     this.parsedAccountLastFour = const Value.absent(),
     this.suggestedAccountId = const Value.absent(),
     this.suggestedCategoryId = const Value.absent(),
+    this.subCategoryId = const Value.absent(),
     this.status = const Value.absent(),
     this.transactionId = const Value.absent(),
     this.smsHash = const Value.absent(),
@@ -7262,6 +7899,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
     this.parsedAccountLastFour = const Value.absent(),
     this.suggestedAccountId = const Value.absent(),
     this.suggestedCategoryId = const Value.absent(),
+    this.subCategoryId = const Value.absent(),
     this.status = const Value.absent(),
     this.transactionId = const Value.absent(),
     required String smsHash,
@@ -7286,6 +7924,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
     Expression<String>? parsedAccountLastFour,
     Expression<String>? suggestedAccountId,
     Expression<String>? suggestedCategoryId,
+    Expression<String>? subCategoryId,
     Expression<String>? status,
     Expression<String>? transactionId,
     Expression<String>? smsHash,
@@ -7306,6 +7945,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
         'suggested_account_id': suggestedAccountId,
       if (suggestedCategoryId != null)
         'suggested_category_id': suggestedCategoryId,
+      if (subCategoryId != null) 'sub_category_id': subCategoryId,
       if (status != null) 'status': status,
       if (transactionId != null) 'transaction_id': transactionId,
       if (smsHash != null) 'sms_hash': smsHash,
@@ -7325,6 +7965,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
     Value<String?>? parsedAccountLastFour,
     Value<String?>? suggestedAccountId,
     Value<String?>? suggestedCategoryId,
+    Value<String?>? subCategoryId,
     Value<String>? status,
     Value<String?>? transactionId,
     Value<String>? smsHash,
@@ -7343,6 +7984,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
           parsedAccountLastFour ?? this.parsedAccountLastFour,
       suggestedAccountId: suggestedAccountId ?? this.suggestedAccountId,
       suggestedCategoryId: suggestedCategoryId ?? this.suggestedCategoryId,
+      subCategoryId: subCategoryId ?? this.subCategoryId,
       status: status ?? this.status,
       transactionId: transactionId ?? this.transactionId,
       smsHash: smsHash ?? this.smsHash,
@@ -7388,6 +8030,9 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
         suggestedCategoryId.value,
       );
     }
+    if (subCategoryId.present) {
+      map['sub_category_id'] = Variable<String>(subCategoryId.value);
+    }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
@@ -7419,6 +8064,7 @@ class SmsQueueCompanion extends UpdateCompanion<SmsQueueData> {
           ..write('parsedAccountLastFour: $parsedAccountLastFour, ')
           ..write('suggestedAccountId: $suggestedAccountId, ')
           ..write('suggestedCategoryId: $suggestedCategoryId, ')
+          ..write('subCategoryId: $subCategoryId, ')
           ..write('status: $status, ')
           ..write('transactionId: $transactionId, ')
           ..write('smsHash: $smsHash, ')
@@ -8189,6 +8835,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AccountsTable accounts = $AccountsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
+  late final $SubCategoriesTable subCategories = $SubCategoriesTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $TransactionTagsTable transactionTags = $TransactionTagsTable(
     this,
@@ -8211,6 +8858,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     accounts,
     categories,
+    subCategories,
     transactions,
     transactionTags,
     recurringRules,
@@ -8226,10 +8874,31 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'categories',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('sub_categories', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sub_categories',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transactions', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'transactions',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('transaction_tags', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sub_categories',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('recurring_rules', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -8258,6 +8927,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('goal_contributions', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sub_categories',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('sms_queue', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -9540,6 +10216,24 @@ final class $$CategoriesTableReferences
     extends BaseReferences<_$AppDatabase, $CategoriesTable, Category> {
   $$CategoriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
+  static MultiTypedResultKey<$SubCategoriesTable, List<SubCategory>>
+  _subCategoriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.subCategories,
+    aliasName: 'categories__id__sub_categories__category_id',
+  );
+
+  $$SubCategoriesTableProcessedTableManager get subCategoriesRefs {
+    final manager = $$SubCategoriesTableTableManager(
+      $_db,
+      $_db.subCategories,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_subCategoriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$TransactionsTable, List<Transaction>>
   _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactions,
@@ -9666,6 +10360,31 @@ class $$CategoriesTableFilterComposer
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> subCategoriesRefs(
+    Expression<bool> Function($$SubCategoriesTableFilterComposer f) f,
+  ) {
+    final $$SubCategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> transactionsRefs(
     Expression<bool> Function($$TransactionsTableFilterComposer f) f,
@@ -9861,6 +10580,31 @@ class $$CategoriesTableAnnotationComposer
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
+  Expression<T> subCategoriesRefs<T extends Object>(
+    Expression<T> Function($$SubCategoriesTableAnnotationComposer a) f,
+  ) {
+    final $$SubCategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> transactionsRefs<T extends Object>(
     Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
   ) {
@@ -9976,6 +10720,7 @@ class $$CategoriesTableTableManager
           (Category, $$CategoriesTableReferences),
           Category,
           PrefetchHooks Function({
+            bool subCategoriesRefs,
             bool transactionsRefs,
             bool recurringRulesRefs,
             bool budgetsRefs,
@@ -10051,6 +10796,7 @@ class $$CategoriesTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                subCategoriesRefs = false,
                 transactionsRefs = false,
                 recurringRulesRefs = false,
                 budgetsRefs = false,
@@ -10059,6 +10805,7 @@ class $$CategoriesTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (subCategoriesRefs) db.subCategories,
                     if (transactionsRefs) db.transactions,
                     if (recurringRulesRefs) db.recurringRules,
                     if (budgetsRefs) db.budgets,
@@ -10067,6 +10814,26 @@ class $$CategoriesTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (subCategoriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Category,
+                          $CategoriesTable,
+                          SubCategory,
+                          $SubCategoriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._subCategoriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).subCategoriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
                       if (transactionsRefs)
                         await $_getPrefetchedDataByColumns<
                           Category,
@@ -10168,9 +10935,654 @@ typedef $$CategoriesTableProcessedTableManager =
       (Category, $$CategoriesTableReferences),
       Category,
       PrefetchHooks Function({
+        bool subCategoriesRefs,
         bool transactionsRefs,
         bool recurringRulesRefs,
         bool budgetsRefs,
+        bool smsQueueRefs,
+      })
+    >;
+typedef $$SubCategoriesTableCreateCompanionBuilder =
+    SubCategoriesCompanion Function({
+      required String id,
+      required String categoryId,
+      required String name,
+      Value<bool> isDefault,
+      Value<bool> isArchived,
+      Value<int> sortOrder,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$SubCategoriesTableUpdateCompanionBuilder =
+    SubCategoriesCompanion Function({
+      Value<String> id,
+      Value<String> categoryId,
+      Value<String> name,
+      Value<bool> isDefault,
+      Value<bool> isArchived,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$SubCategoriesTableReferences
+    extends BaseReferences<_$AppDatabase, $SubCategoriesTable, SubCategory> {
+  $$SubCategoriesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias('sub_categories__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<String>('category_id')!;
+
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$TransactionsTable, List<Transaction>>
+  _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transactions,
+    aliasName: 'sub_categories__id__transactions__sub_category_id',
+  );
+
+  $$TransactionsTableProcessedTableManager get transactionsRefs {
+    final manager = $$TransactionsTableTableManager(
+      $_db,
+      $_db.transactions,
+    ).filter((f) => f.subCategoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecurringRulesTable, List<RecurringRule>>
+  _recurringRulesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'sub_categories__id__recurring_rules__sub_category_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get recurringRulesRefs {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.subCategoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringRulesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SmsQueueTable, List<SmsQueueData>>
+  _smsQueueRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.smsQueue,
+    aliasName: 'sub_categories__id__sms_queue__sub_category_id',
+  );
+
+  $$SmsQueueTableProcessedTableManager get smsQueueRefs {
+    final manager = $$SmsQueueTableTableManager(
+      $_db,
+      $_db.smsQueue,
+    ).filter((f) => f.subCategoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_smsQueueRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SubCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $SubCategoriesTable> {
+  $$SubCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> transactionsRefs(
+    Expression<bool> Function($$TransactionsTableFilterComposer f) f,
+  ) {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.subCategoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableFilterComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recurringRulesRefs(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.subCategoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> smsQueueRefs(
+    Expression<bool> Function($$SmsQueueTableFilterComposer f) f,
+  ) {
+    final $$SmsQueueTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.smsQueue,
+      getReferencedColumn: (t) => t.subCategoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SmsQueueTableFilterComposer(
+            $db: $db,
+            $table: $db.smsQueue,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SubCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SubCategoriesTable> {
+  $$SubCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SubCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SubCategoriesTable> {
+  $$SubCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> transactionsRefs<T extends Object>(
+    Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.subCategoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> recurringRulesRefs<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.subCategoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> smsQueueRefs<T extends Object>(
+    Expression<T> Function($$SmsQueueTableAnnotationComposer a) f,
+  ) {
+    final $$SmsQueueTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.smsQueue,
+      getReferencedColumn: (t) => t.subCategoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SmsQueueTableAnnotationComposer(
+            $db: $db,
+            $table: $db.smsQueue,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SubCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SubCategoriesTable,
+          SubCategory,
+          $$SubCategoriesTableFilterComposer,
+          $$SubCategoriesTableOrderingComposer,
+          $$SubCategoriesTableAnnotationComposer,
+          $$SubCategoriesTableCreateCompanionBuilder,
+          $$SubCategoriesTableUpdateCompanionBuilder,
+          (SubCategory, $$SubCategoriesTableReferences),
+          SubCategory,
+          PrefetchHooks Function({
+            bool categoryId,
+            bool transactionsRefs,
+            bool recurringRulesRefs,
+            bool smsQueueRefs,
+          })
+        > {
+  $$SubCategoriesTableTableManager(_$AppDatabase db, $SubCategoriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubCategoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SubCategoriesCompanion(
+                id: id,
+                categoryId: categoryId,
+                name: name,
+                isDefault: isDefault,
+                isArchived: isArchived,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String categoryId,
+                required String name,
+                Value<bool> isDefault = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SubCategoriesCompanion.insert(
+                id: id,
+                categoryId: categoryId,
+                name: name,
+                isDefault: isDefault,
+                isArchived: isArchived,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SubCategoriesTable, SubCategory>(table),
+                  $$SubCategoriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                categoryId = false,
+                transactionsRefs = false,
+                recurringRulesRefs = false,
+                smsQueueRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (transactionsRefs) db.transactions,
+                    if (recurringRulesRefs) db.recurringRules,
+                    if (smsQueueRefs) db.smsQueue,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$SubCategoriesTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$SubCategoriesTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (transactionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SubCategory,
+                          $SubCategoriesTable,
+                          Transaction,
+                          $TransactionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SubCategoriesTableReferences
+                              ._transactionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SubCategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'sub_category_id',
+                          typedResults: items,
+                        ),
+                      if (recurringRulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SubCategory,
+                          $SubCategoriesTable,
+                          RecurringRule,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SubCategoriesTableReferences
+                              ._recurringRulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SubCategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringRulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'sub_category_id',
+                          typedResults: items,
+                        ),
+                      if (smsQueueRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SubCategory,
+                          $SubCategoriesTable,
+                          SmsQueueData,
+                          $SmsQueueTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SubCategoriesTableReferences
+                              ._smsQueueRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SubCategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).smsQueueRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'sub_category_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$SubCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SubCategoriesTable,
+      SubCategory,
+      $$SubCategoriesTableFilterComposer,
+      $$SubCategoriesTableOrderingComposer,
+      $$SubCategoriesTableAnnotationComposer,
+      $$SubCategoriesTableCreateCompanionBuilder,
+      $$SubCategoriesTableUpdateCompanionBuilder,
+      (SubCategory, $$SubCategoriesTableReferences),
+      SubCategory,
+      PrefetchHooks Function({
+        bool categoryId,
+        bool transactionsRefs,
+        bool recurringRulesRefs,
         bool smsQueueRefs,
       })
     >;
@@ -10182,6 +11594,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required String accountId,
       Value<String?> toAccountId,
       Value<String?> categoryId,
+      Value<String?> subCategoryId,
       required String title,
       Value<String?> note,
       Value<String?> merchant,
@@ -10202,6 +11615,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> accountId,
       Value<String?> toAccountId,
       Value<String?> categoryId,
+      Value<String?> subCategoryId,
       Value<String> title,
       Value<String?> note,
       Value<String?> merchant,
@@ -10264,6 +11678,24 @@ final class $$TransactionsTableReferences
       $_db.categories,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SubCategoriesTable _subCategoryIdTable(_$AppDatabase db) => db
+      .subCategories
+      .createAlias('transactions__sub_category_id__sub_categories__id');
+
+  $$SubCategoriesTableProcessedTableManager? get subCategoryId {
+    final $_column = $_itemColumn<String>('sub_category_id');
+    if ($_column == null) return null;
+    final manager = $$SubCategoriesTableTableManager(
+      $_db,
+      $_db.subCategories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_subCategoryIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -10484,6 +11916,29 @@ class $$TransactionsTableFilterComposer
           }) => $$CategoriesTableFilterComposer(
             $db: $db,
             $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SubCategoriesTableFilterComposer get subCategoryId {
+    final $$SubCategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.subCategories,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10736,6 +12191,29 @@ class $$TransactionsTableOrderingComposer
     );
     return composer;
   }
+
+  $$SubCategoriesTableOrderingComposer get subCategoryId {
+    final $$SubCategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -10867,6 +12345,29 @@ class $$TransactionsTableAnnotationComposer
     return composer;
   }
 
+  $$SubCategoriesTableAnnotationComposer get subCategoryId {
+    final $$SubCategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> transactionTagsRefs<T extends Object>(
     Expression<T> Function($$TransactionTagsTableAnnotationComposer a) f,
   ) {
@@ -10986,6 +12487,7 @@ class $$TransactionsTableTableManager
             bool accountId,
             bool toAccountId,
             bool categoryId,
+            bool subCategoryId,
             bool transactionTagsRefs,
             bool debtSettlementsRefs,
             bool goalContributionsRefs,
@@ -11011,6 +12513,7 @@ class $$TransactionsTableTableManager
                 Value<String> accountId = const Value.absent(),
                 Value<String?> toAccountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> subCategoryId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String?> merchant = const Value.absent(),
@@ -11029,6 +12532,7 @@ class $$TransactionsTableTableManager
                 accountId: accountId,
                 toAccountId: toAccountId,
                 categoryId: categoryId,
+                subCategoryId: subCategoryId,
                 title: title,
                 note: note,
                 merchant: merchant,
@@ -11049,6 +12553,7 @@ class $$TransactionsTableTableManager
                 required String accountId,
                 Value<String?> toAccountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> subCategoryId = const Value.absent(),
                 required String title,
                 Value<String?> note = const Value.absent(),
                 Value<String?> merchant = const Value.absent(),
@@ -11067,6 +12572,7 @@ class $$TransactionsTableTableManager
                 accountId: accountId,
                 toAccountId: toAccountId,
                 categoryId: categoryId,
+                subCategoryId: subCategoryId,
                 title: title,
                 note: note,
                 merchant: merchant,
@@ -11092,6 +12598,7 @@ class $$TransactionsTableTableManager
                 accountId = false,
                 toAccountId = false,
                 categoryId = false,
+                subCategoryId = false,
                 transactionTagsRefs = false,
                 debtSettlementsRefs = false,
                 goalContributionsRefs = false,
@@ -11151,6 +12658,17 @@ class $$TransactionsTableTableManager
                                 ._categoryIdTable(db),
                             referencedColumn: $$TransactionsTableReferences
                                 ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (subCategoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.subCategoryId,
+                            referencedTable: $$TransactionsTableReferences
+                                ._subCategoryIdTable(db),
+                            referencedColumn: $$TransactionsTableReferences
+                                ._subCategoryIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -11263,6 +12781,7 @@ typedef $$TransactionsTableProcessedTableManager =
         bool accountId,
         bool toAccountId,
         bool categoryId,
+        bool subCategoryId,
         bool transactionTagsRefs,
         bool debtSettlementsRefs,
         bool goalContributionsRefs,
@@ -11563,6 +13082,7 @@ typedef $$RecurringRulesTableCreateCompanionBuilder =
       required String accountId,
       Value<String?> toAccountId,
       Value<String?> categoryId,
+      Value<String?> subCategoryId,
       required String frequency,
       Value<int> intervalCount,
       required DateTime nextDueAt,
@@ -11586,6 +13106,7 @@ typedef $$RecurringRulesTableUpdateCompanionBuilder =
       Value<String> accountId,
       Value<String?> toAccountId,
       Value<String?> categoryId,
+      Value<String?> subCategoryId,
       Value<String> frequency,
       Value<int> intervalCount,
       Value<DateTime> nextDueAt,
@@ -11654,6 +13175,24 @@ final class $$RecurringRulesTableReferences
       $_db.categories,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SubCategoriesTable _subCategoryIdTable(_$AppDatabase db) => db
+      .subCategories
+      .createAlias('recurring_rules__sub_category_id__sub_categories__id');
+
+  $$SubCategoriesTableProcessedTableManager? get subCategoryId {
+    final $_column = $_itemColumn<String>('sub_category_id');
+    if ($_column == null) return null;
+    final manager = $$SubCategoriesTableTableManager(
+      $_db,
+      $_db.subCategories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_subCategoryIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -11810,6 +13349,29 @@ class $$RecurringRulesTableFilterComposer
           }) => $$CategoriesTableFilterComposer(
             $db: $db,
             $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SubCategoriesTableFilterComposer get subCategoryId {
+    final $$SubCategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.subCategories,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11977,6 +13539,29 @@ class $$RecurringRulesTableOrderingComposer
     );
     return composer;
   }
+
+  $$SubCategoriesTableOrderingComposer get subCategoryId {
+    final $$SubCategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$RecurringRulesTableAnnotationComposer
@@ -12114,6 +13699,29 @@ class $$RecurringRulesTableAnnotationComposer
     );
     return composer;
   }
+
+  $$SubCategoriesTableAnnotationComposer get subCategoryId {
+    final $$SubCategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$RecurringRulesTableTableManager
@@ -12133,6 +13741,7 @@ class $$RecurringRulesTableTableManager
             bool accountId,
             bool toAccountId,
             bool categoryId,
+            bool subCategoryId,
           })
         > {
   $$RecurringRulesTableTableManager(
@@ -12157,6 +13766,7 @@ class $$RecurringRulesTableTableManager
                 Value<String> accountId = const Value.absent(),
                 Value<String?> toAccountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> subCategoryId = const Value.absent(),
                 Value<String> frequency = const Value.absent(),
                 Value<int> intervalCount = const Value.absent(),
                 Value<DateTime> nextDueAt = const Value.absent(),
@@ -12178,6 +13788,7 @@ class $$RecurringRulesTableTableManager
                 accountId: accountId,
                 toAccountId: toAccountId,
                 categoryId: categoryId,
+                subCategoryId: subCategoryId,
                 frequency: frequency,
                 intervalCount: intervalCount,
                 nextDueAt: nextDueAt,
@@ -12201,6 +13812,7 @@ class $$RecurringRulesTableTableManager
                 required String accountId,
                 Value<String?> toAccountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> subCategoryId = const Value.absent(),
                 required String frequency,
                 Value<int> intervalCount = const Value.absent(),
                 required DateTime nextDueAt,
@@ -12222,6 +13834,7 @@ class $$RecurringRulesTableTableManager
                 accountId: accountId,
                 toAccountId: toAccountId,
                 categoryId: categoryId,
+                subCategoryId: subCategoryId,
                 frequency: frequency,
                 intervalCount: intervalCount,
                 nextDueAt: nextDueAt,
@@ -12245,7 +13858,12 @@ class $$RecurringRulesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({accountId = false, toAccountId = false, categoryId = false}) {
+              ({
+                accountId = false,
+                toAccountId = false,
+                categoryId = false,
+                subCategoryId = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [],
@@ -12298,6 +13916,17 @@ class $$RecurringRulesTableTableManager
                                 .id,
                           ) as T;
                         }
+                        if (subCategoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.subCategoryId,
+                            referencedTable: $$RecurringRulesTableReferences
+                                ._subCategoryIdTable(db),
+                            referencedColumn: $$RecurringRulesTableReferences
+                                ._subCategoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
                         return state;
                       },
@@ -12326,6 +13955,7 @@ typedef $$RecurringRulesTableProcessedTableManager =
         bool accountId,
         bool toAccountId,
         bool categoryId,
+        bool subCategoryId,
       })
     >;
 typedef $$DebtsTableCreateCompanionBuilder = DebtsCompanion Function({
@@ -14877,6 +16507,7 @@ typedef $$SmsQueueTableCreateCompanionBuilder = SmsQueueCompanion Function({
   Value<String?> parsedAccountLastFour,
   Value<String?> suggestedAccountId,
   Value<String?> suggestedCategoryId,
+  Value<String?> subCategoryId,
   Value<String> status,
   Value<String?> transactionId,
   required String smsHash,
@@ -14894,6 +16525,7 @@ typedef $$SmsQueueTableUpdateCompanionBuilder = SmsQueueCompanion Function({
   Value<String?> parsedAccountLastFour,
   Value<String?> suggestedAccountId,
   Value<String?> suggestedCategoryId,
+  Value<String?> subCategoryId,
   Value<String> status,
   Value<String?> transactionId,
   Value<String> smsHash,
@@ -14934,6 +16566,24 @@ final class $$SmsQueueTableReferences
       $_db.categories,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_suggestedCategoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SubCategoriesTable _subCategoryIdTable(_$AppDatabase db) => db
+      .subCategories
+      .createAlias('sms_queue__sub_category_id__sub_categories__id');
+
+  $$SubCategoriesTableProcessedTableManager? get subCategoryId {
+    final $_column = $_itemColumn<String>('sub_category_id');
+    if ($_column == null) return null;
+    final manager = $$SubCategoriesTableTableManager(
+      $_db,
+      $_db.subCategories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_subCategoryIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -15060,6 +16710,29 @@ class $$SmsQueueTableFilterComposer
           }) => $$CategoriesTableFilterComposer(
             $db: $db,
             $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SubCategoriesTableFilterComposer get subCategoryId {
+    final $$SubCategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.subCategories,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -15203,6 +16876,29 @@ class $$SmsQueueTableOrderingComposer
     return composer;
   }
 
+  $$SubCategoriesTableOrderingComposer get subCategoryId {
+    final $$SubCategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$TransactionsTableOrderingComposer get transactionId {
     final $$TransactionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15325,6 +17021,29 @@ class $$SmsQueueTableAnnotationComposer
     return composer;
   }
 
+  $$SubCategoriesTableAnnotationComposer get subCategoryId {
+    final $$SubCategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subCategoryId,
+      referencedTable: $db.subCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubCategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$TransactionsTableAnnotationComposer get transactionId {
     final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -15365,6 +17084,7 @@ class $$SmsQueueTableTableManager
           PrefetchHooks Function({
             bool suggestedAccountId,
             bool suggestedCategoryId,
+            bool subCategoryId,
             bool transactionId,
           })
         > {
@@ -15391,6 +17111,7 @@ class $$SmsQueueTableTableManager
                 Value<String?> parsedAccountLastFour = const Value.absent(),
                 Value<String?> suggestedAccountId = const Value.absent(),
                 Value<String?> suggestedCategoryId = const Value.absent(),
+                Value<String?> subCategoryId = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> transactionId = const Value.absent(),
                 Value<String> smsHash = const Value.absent(),
@@ -15407,6 +17128,7 @@ class $$SmsQueueTableTableManager
                 parsedAccountLastFour: parsedAccountLastFour,
                 suggestedAccountId: suggestedAccountId,
                 suggestedCategoryId: suggestedCategoryId,
+                subCategoryId: subCategoryId,
                 status: status,
                 transactionId: transactionId,
                 smsHash: smsHash,
@@ -15425,6 +17147,7 @@ class $$SmsQueueTableTableManager
                 Value<String?> parsedAccountLastFour = const Value.absent(),
                 Value<String?> suggestedAccountId = const Value.absent(),
                 Value<String?> suggestedCategoryId = const Value.absent(),
+                Value<String?> subCategoryId = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> transactionId = const Value.absent(),
                 required String smsHash,
@@ -15441,6 +17164,7 @@ class $$SmsQueueTableTableManager
                 parsedAccountLastFour: parsedAccountLastFour,
                 suggestedAccountId: suggestedAccountId,
                 suggestedCategoryId: suggestedCategoryId,
+                subCategoryId: subCategoryId,
                 status: status,
                 transactionId: transactionId,
                 smsHash: smsHash,
@@ -15459,6 +17183,7 @@ class $$SmsQueueTableTableManager
               ({
                 suggestedAccountId = false,
                 suggestedCategoryId = false,
+                subCategoryId = false,
                 transactionId = false,
               }) {
                 return PrefetchHooks(
@@ -15502,6 +17227,17 @@ class $$SmsQueueTableTableManager
                                 .id,
                           ) as T;
                         }
+                        if (subCategoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.subCategoryId,
+                            referencedTable: $$SmsQueueTableReferences
+                                ._subCategoryIdTable(db),
+                            referencedColumn: $$SmsQueueTableReferences
+                                ._subCategoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
                         if (transactionId) {
                           state = state.withJoin(
                             currentTable: table,
@@ -15540,6 +17276,7 @@ typedef $$SmsQueueTableProcessedTableManager =
       PrefetchHooks Function({
         bool suggestedAccountId,
         bool suggestedCategoryId,
+        bool subCategoryId,
         bool transactionId,
       })
     >;
@@ -15905,6 +17642,8 @@ class $AppDatabaseManager {
       $$AccountsTableTableManager(_db, _db.accounts);
   $$CategoriesTableTableManager get categories =>
       $$CategoriesTableTableManager(_db, _db.categories);
+  $$SubCategoriesTableTableManager get subCategories =>
+      $$SubCategoriesTableTableManager(_db, _db.subCategories);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
   $$TransactionTagsTableTableManager get transactionTags =>

@@ -31,8 +31,11 @@ class DashboardScreen extends ConsumerWidget {
 
     final accounts = ref.watch(allAccountsProvider).value ?? const <Account>[];
     final categories = ref.watch(categoriesProvider).value ?? const <Category>[];
+    final subCategories =
+        ref.watch(allSubCategoriesProvider).value ?? const <SubCategory>[];
     final accountsById = {for (final a in accounts) a.id: a};
     final categoriesById = {for (final c in categories) c.id: c};
+    final subCategoriesById = {for (final s in subCategories) s.id: s};
 
     return Scaffold(
       body: SafeArea(
@@ -40,7 +43,7 @@ class DashboardScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 28),
           children: [
             RupeeScaffoldHeader(
-              title: 'RupeeLedger',
+              title: '₹ledger',
               subtitle: DateHelpers.monthTitle(now),
               leading: Container(
                 width: 40,
@@ -273,51 +276,77 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 18),
 
-                  // Quick Action Chips
+                  // Quick Actions (50/50 Expense & Income + compact SMS Queue bar)
                   Text(
                     'Quick Actions',
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  Row(
                     children: [
-                      _QuickActionChip(
-                        label: '+ Expense',
-                        icon: Icons.remove_circle_outline,
-                        fg: colors.expense,
-                        bg: colors.expenseBg,
-                        onTap: () => context.push(
-                          '${AppRoutes.quickAdd}?type=${TransactionTypes.expense}',
+                      Expanded(
+                        child: _QuickActionButton(
+                          label: 'Expense',
+                          icon: Icons.remove_circle_outline,
+                          fg: colors.expense,
+                          bg: colors.expenseBg,
+                          borderColor: colors.expense.withValues(alpha: 0.35),
+                          onTap: () => context.push(
+                            '${AppRoutes.quickAdd}?type=${TransactionTypes.expense}',
+                          ),
                         ),
                       ),
-                      _QuickActionChip(
-                        label: '+ Income',
-                        icon: Icons.add_circle_outline,
-                        fg: colors.income,
-                        bg: colors.incomeBg,
-                        onTap: () => context.push(
-                          '${AppRoutes.quickAdd}?type=${TransactionTypes.income}',
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _QuickActionButton(
+                          label: 'Income',
+                          icon: Icons.add_circle_outline,
+                          fg: colors.income,
+                          bg: colors.incomeBg,
+                          borderColor: colors.income.withValues(alpha: 0.35),
+                          onTap: () => context.push(
+                            '${AppRoutes.quickAdd}?type=${TransactionTypes.income}',
+                          ),
                         ),
-                      ),
-                      _QuickActionChip(
-                        label: 'Transfer',
-                        icon: Icons.swap_horiz_rounded,
-                        fg: colors.transfer,
-                        bg: colors.transferBg,
-                        onTap: () => context.push(
-                          '${AppRoutes.quickAdd}?type=${TransactionTypes.transfer}',
-                        ),
-                      ),
-                      _QuickActionChip(
-                        label: 'SMS Queue',
-                        icon: Icons.sms_outlined,
-                        fg: colors.textPrimary,
-                        bg: colors.surface,
-                        onTap: () => context.push(AppRoutes.smsInbox),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  FlatCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    onTap: () => context.push(AppRoutes.smsInbox),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.sms_outlined,
+                          size: 18,
+                          color: colors.textPrimary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'SMS Queue',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                        ),
+                        if ((pendingSmsAsync.value ?? 0) > 0) ...[
+                          SemanticBadge(
+                            label: '${pendingSmsAsync.value} pending',
+                            tone: SemanticTone.warning,
+                            compact: true,
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: colors.textSecondary,
+                        ),
+                      ],
+                    ),
                   ),
 
                   // Upcoming Bills / EMIs Strip
@@ -428,6 +457,7 @@ class DashboardScreen extends ConsumerWidget {
                               transaction: item.transaction,
                               accountsById: accountsById,
                               categoriesById: categoriesById,
+                              subCategoriesById: subCategoriesById,
                               tags: item.tags,
                               onTap: () => showTransactionDetailSheet(
                                 context,
@@ -436,6 +466,7 @@ class DashboardScreen extends ConsumerWidget {
                                 tags: item.tags,
                                 accountsById: accountsById,
                                 categoriesById: categoriesById,
+                                subCategoriesById: subCategoriesById,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -454,12 +485,13 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _QuickActionChip extends StatelessWidget {
-  const _QuickActionChip({
+class _QuickActionButton extends StatelessWidget {
+  const _QuickActionButton({
     required this.label,
     required this.icon,
     required this.fg,
     required this.bg,
+    required this.borderColor,
     required this.onTap,
   });
 
@@ -467,36 +499,38 @@ class _QuickActionChip extends StatelessWidget {
   final IconData icon;
   final Color fg;
   final Color bg;
+  final Color borderColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.rupeeColors;
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 17, color: fg),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: fg,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        onTap: onTap,
+        child: Container(
+          height: 56,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: fg),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

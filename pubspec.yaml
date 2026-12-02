@@ -56,6 +56,7 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   workmanager: ^0.10.10
   home_widget: ^0.10.0
+  google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:
   flutter_test:

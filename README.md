@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/images/rupeeledger_logo.png" width="220" alt="RupeeLedger Logo" />
+  <img src="assets/images/rupeeledger_logo.png" width="220" alt="₹ledger Logo" />
 </p>
 
-# RupeeLedger
+# ₹ledger
 
 A production-ready, **100% offline-first Personal Expense Tracker Android app** built with Flutter, Drift (SQLite), Riverpod, and native Kotlin Android integrations.
 
-RupeeLedger tracks multi-account income, expenses, transfers, recurring bills/EMIs, lending & borrowing settlements, monthly budgets, savings goals, and analytics—paired with **on-device Indian bank/UPI SMS detection**, an **Android home-screen quick-add widget**, **biometric/PIN security with screenshot protection**, and **JSON/CSV/PDF backup & export**.
+₹ledger tracks multi-account income, expenses, transfers, categories & sub-categories, recurring bills/EMIs, lending & borrowing settlements, monthly budgets, savings goals, and analytics—paired with **on-device Indian bank/UPI SMS detection**, **on-device ML Kit receipt OCR**, an **Android home-screen quick-add widget**, **biometric/PIN security with screenshot protection**, and **JSON/CSV/PDF backup & export**.
 
 ---
 
@@ -43,16 +43,16 @@ RupeeLedger enforces a flat, high-contrast UI across every Flutter screen, `fl_c
 |---|---|
 | **Dashboard (`Home`)** | Net worth overview (assets minus credit card balances), monthly income/expense summary, pending SMS review banner, upcoming bills/EMIs strip, quick actions (`+ Expense`, `+ Income`, `Transfer`, `SMS Queue`), and recent activity. |
 | **Accounts** | Multi-account CRUD for **Cash**, **Bank**, **UPI**, **Credit Card**, and **Wallet**; optional last-4-digit mask (`lastFour`) for SMS matching, institution name, net-worth inclusion toggle, archive toggle, per-account ledger, and balance reconciliation. |
-| **Transactions (`Ledger`)** | Fast add/edit for **Income**, **Expense**, and **Transfer**; search across title, merchant, note, and tags; multi-filter sheet (type, account, category, date range, tags); grouped daily totals; local receipt photo attachment (`image_picker` stored in app documents) and full-screen receipt viewer. |
-| **Categories** | Customizable Income and Expense categories with flat Material icons and safe archiving that preserves historical transactions. |
+| **Transactions (`Ledger`)** | Fast add/edit for **Income**, **Expense**, and **Transfer** with optional **Sub-Categories**; search across title, merchant, note, and tags; multi-filter sheet (type, account, category, date range, tags); grouped daily totals; local receipt photo attachment (`image_picker` stored in app documents), **on-device ML Kit receipt OCR** (`google_mlkit_text_recognition`), and full-screen receipt viewer. |
+| **Categories & Sub-Categories** | Customizable Income and Expense categories with Indian default **Sub-Categories** (Food Delivery, Dining Out, Fuel, Cab & Auto, Mobile/Electricity/Internet, etc.), flat Material icons, and safe archiving that preserves historical transactions. |
 | **Recurring Bills & EMIs (`Plan`)** | Recurring income, bills, and EMIs (`daily`, `weekly`, `monthly`, `yearly`), installment counter (`completed / total`), reminder window, 1-tap **Post Now**, and automatic background posting via `workmanager` + `RecurringProcessor`. |
 | **Debts (`Plan`)** | Lending (`lent`) and Borrowing (`borrowed`) tracker grouped by person, partial or full settlements atomically linked to account balances (`LedgerService.recordDebtSettlement`), and settlement history. |
 | **Budgets & Goals (`Plan`)** | Monthly per-category budgets (`YYYY-MM`) with threshold (`80%` default) and over-limit visual/notification alerts; Savings Goals with target dates, linked accounts, progress bars, and contribution tracking. |
 | **Analytics** | Solid-color `fl_chart` visualizations: Expense Category Donut (`PieChart`), Income vs Expense Grouped Bar (`BarChart`), and Cashflow Trend (`LineChart` without area gradient fills), plus top categories/merchants and `Daily` / `Weekly` / `Monthly` / `Custom` filters. |
-| **Local SMS Detection (`SMS Inbox`)** | Native Kotlin `BroadcastReceiver` + `ContentResolver` (`content://sms/inbox`) paired with `IndianSmsParser` for major Indian banks & UPI apps (HDFC, SBI, ICICI, Axis, Kotak, IDFC, PNB, BOB, GPay, PhonePe, Paytm, BHIM, Credit Cards). Filters out OTPs, promos, balance-only alerts, and failed/declined messages; deduplicates via SHA-256 `smsHash`; supports 1-tap approval or dismissal. |
+| **Local SMS Detection (`SMS Inbox`)** | Native Kotlin `BroadcastReceiver` + `ContentResolver` (`content://sms/inbox`) paired with instant background WorkManager dispatch, high-importance local notifications (`rupeeledger://sms-inbox`), and `IndianSmsParser` for major Indian banks & UPI apps. Filters out OTPs, promos, balance-only alerts, and failed/declined messages; deduplicates via SHA-256 `smsHash`; supports 1-tap approval or dismissal. |
 | **Security** | Fingerprint/Face Unlock (`local_auth`) + 4–6 digit PIN stored as salted SHA-256 hash (`flutter_secure_storage`), configurable auto-lock timeout (`Immediate`, `30s`, `1m`, `5m`, `Never`), and Android `FLAG_SECURE` screenshot protection toggle. |
-| **Backup & Export** | Full 12-table **JSON Backup & Restore** (ACID transaction, sanitizes sensitive lock flags), filtered **CSV Ledger Export**, and flat minimalist **PDF Financial Report** via `pdf` + `printing` / `share_plus`. |
-| **Home-Screen Widget** | Flat `1dp`-bordered native Android widget (`QuickAddWidgetProvider`) displaying Net Worth, Today's Spend, and Month's Spend with `+ Expense`, `+ Income`, and `Transfer` shortcuts launching `rupeeledger://quick-add`. |
+| **Backup & Export** | Full 13-table **JSON Backup & Restore** (schema v2 with backward-compatible v1 restore, sanitizes sensitive lock flags), filtered **CSV Ledger Export**, and flat minimalist **₹ledger Financial Report** PDF via `pdf` + `printing` / `share_plus`. |
+| **Home-Screen Widget** | Flat `1dp`-bordered native Android widget (`QuickAddWidgetProvider`) displaying Net Worth, Today's Spend, and Month's Spend with `+ Expense` and `+ Income` shortcuts launching `rupeeledger://quick-add`. |
 
 ---
 
@@ -64,7 +64,7 @@ RupeeLedger enforces a flat, high-contrast UI across every Flutter screen, `fl_c
 - **Routing & Deep Links:** `go_router` (`^18.1.4`)
 - **Charts:** `fl_chart` (`^1.3.2`)
 - **Security & Hashing:** `local_auth` (`^3.0.2`), `flutter_secure_storage` (`^11.2.0`), `crypto` (`^3.0.8`)
-- **Backup, Media & Export:** `csv` (`^8.0.0`), `pdf` (`^3.13.1`), `printing` (`^5.15.1`), `share_plus` (`^13.3.1`), `file_picker` (`^13.4.1`), `path_provider` (`^2.1.6`), `image_picker` (`^1.2.4`)
+- **Backup, Media, OCR & Export:** `csv` (`^8.0.0`), `pdf` (`^3.13.1`), `printing` (`^5.15.1`), `share_plus` (`^13.3.1`), `file_picker` (`^13.4.1`), `path_provider` (`^2.1.6`), `image_picker` (`^1.2.4`), `google_mlkit_text_recognition` (`^1.0.3`)
 - **Scheduling, Notifications & Widget:** `flutter_local_notifications` (`^23.0.4`), `workmanager` (`^0.10.10`), `home_widget` (`^0.10.0`)
 - **Utilities & Codegen:** `intl` (`^0.20.3`), `uuid` (`^4.6.0`), `build_runner` (`^2.17.1`), `drift_dev` (`^2.35.3`), `flutter_lints` (`^6.0.0`)
 
@@ -82,10 +82,11 @@ rupeeledger/
 │   │   │   ├── app_database.g.dart      # Generated Drift code
 │   │   │   ├── database_provider.dart   # Riverpod DB, LedgerService & stream providers
 │   │   │   ├── ledger_service.dart      # ACID transactional ledger mutations
-│   │   │   ├── seed_data.dart           # Initial Indian categories, Cash & Bank/UPI accounts
-│   │   │   └── tables.dart              # 12 relational Drift tables
+│   │   │   ├── seed_data.dart           # Initial Indian categories, sub-categories & accounts
+│   │   │   └── tables.dart              # 13 relational Drift tables
 │   │   ├── router/
-│   │   │   └── app_router.dart          # 5-tab StatefulShellRoute + deep links
+│   │   │   ├── app_router.dart          # 4-tab StatefulShellRoute + More drawer + deep links
+│   │   │   └── shell_scope.dart         # InheritedWidget for top-right More drawer access
 │   │   ├── theme/
 │   │   │   ├── app_theme.dart           # Zero-gradient Light & Dark ThemeData
 │   │   │   └── rupee_colors.dart        # Exact flat color & semantic ThemeExtension
@@ -136,20 +137,21 @@ rupeeledger/
 
 ## Database Schema (Drift SQLite)
 
-`AppDatabase` (`schemaVersion = 1`) enables `PRAGMA foreign_keys = ON` and manages 12 tables:
+`AppDatabase` (`schemaVersion = 2`) enables `PRAGMA foreign_keys = ON` and manages 13 tables:
 
 1. `Accounts` — `id`, `name`, `type`, `openingBalancePaise`, `currentBalancePaise`, `institution`, `lastFour`, `includeInNetWorth`, `isArchived`, `sortOrder`
 2. `Categories` — `id`, `name`, `type` (`income`/`expense`), `iconName`, `colorHex`, `isDefault`, `isArchived`
-3. `Transactions` — `id`, `type` (`income`/`expense`/`transfer`), `amountPaise`, `accountId`, `toAccountId`, `categoryId`, `title`, `note`, `merchant`, `paymentMethod`, `receiptPath`, `occurredAt`, `recurringRuleId`, `smsQueueId`
-4. `TransactionTags` — normalized tag rows linked via cascading FK to `Transactions`
-5. `RecurringRules` — `frequency`, `intervalCount`, `nextDueAt`, `totalInstallments`, `completedInstallments`, `autoPost`, `reminderDaysBefore`, `isActive`
-6. `Debts` — `personName`, `personPhone`, `direction` (`lent`/`borrowed`), `principalPaise`, `remainingPaise`, `dueAt`, `status`
-7. `DebtSettlements` — partial/full settlement records linked to `Debts`, `Accounts`, and `Transactions`
-8. `Budgets` — unique `(categoryId, monthKey)` monthly spending caps with `alertThresholdPercent`
-9. `SavingsGoals` — `name`, `targetPaise`, `savedPaise`, `linkedAccountId`, `targetDate`, `isCompleted`
-10. `GoalContributions` — goal contribution history linked to `SavingsGoals`, `Accounts`, and `Transactions`
-11. `SmsQueue` — `sender`, `rawBody`, `receivedAt`, `parsedType`, `parsedAmountPaise`, `parsedMerchant`, `parsedAccountLastFour`, `status`, `smsHash` (unique)
-12. `AppSettings` — singleton (`id = 1`) persisting `themeMode`, `defaultAccountId`, `pinEnabled`, `biometricEnabled`, `autoLockSeconds`, `screenshotProtection`, `smsAutoDetectEnabled`, `budgetAlertsEnabled`, and `recurringRemindersEnabled`
+3. `SubCategories` — `id`, `categoryId` (FK → `Categories.id` cascade), `name`, `isDefault`, `isArchived`, `sortOrder`, `createdAt`
+4. `Transactions` — `id`, `type` (`income`/`expense`/`transfer`), `amountPaise`, `accountId`, `toAccountId`, `categoryId`, `subCategoryId`, `title`, `note`, `merchant`, `paymentMethod`, `receiptPath`, `occurredAt`, `recurringRuleId`, `smsQueueId`
+5. `TransactionTags` — normalized tag rows linked via cascading FK to `Transactions`
+6. `RecurringRules` — `frequency`, `intervalCount`, `nextDueAt`, `totalInstallments`, `completedInstallments`, `autoPost`, `reminderDaysBefore`, `isActive`, `subCategoryId`
+7. `Debts` — `personName`, `personPhone`, `direction` (`lent`/`borrowed`), `principalPaise`, `remainingPaise`, `dueAt`, `status`
+8. `DebtSettlements` — partial/full settlement records linked to `Debts`, `Accounts`, and `Transactions`
+9. `Budgets` — unique `(categoryId, monthKey)` monthly spending caps with `alertThresholdPercent`
+10. `SavingsGoals` — `name`, `targetPaise`, `savedPaise`, `linkedAccountId`, `targetDate`, `isCompleted`
+11. `GoalContributions` — goal contribution history linked to `SavingsGoals`, `Accounts`, and `Transactions`
+12. `SmsQueue` — `sender`, `rawBody`, `receivedAt`, `parsedType`, `parsedAmountPaise`, `parsedMerchant`, `parsedAccountLastFour`, `subCategoryId`, `status`, `smsHash` (unique)
+13. `AppSettings` — singleton (`id = 1`) persisting `themeMode`, `defaultAccountId`, `pinEnabled`, `biometricEnabled`, `autoLockSeconds`, `screenshotProtection`, `smsAutoDetectEnabled`, `budgetAlertsEnabled`, and `recurringRemindersEnabled`
 
 ---
 

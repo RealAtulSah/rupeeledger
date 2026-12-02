@@ -79,6 +79,15 @@ void main() {
             createdAt: now,
           ),
         );
+    await sourceDb.into(sourceDb.subCategories).insert(
+          SubCategoriesCompanion.insert(
+            id: 'sub_custom_beans',
+            categoryId: 'cat_custom_coffee',
+            name: 'Single Origin Beans',
+            sortOrder: const Value(0),
+            createdAt: now,
+          ),
+        );
 
     // Transactions + tags
     final incomeTxId = await sourceLedger.createTransaction(
@@ -86,6 +95,7 @@ void main() {
       amountPaise: 7500000,
       accountId: SeedIds.bankUpiAccount,
       categoryId: 'cat_inc_salary',
+      subCategoryId: 'sub_sal_base',
       title: 'Nov Salary',
       occurredAt: DateTime(2026, 11, 1, 10, 0),
       tags: const ['salary', 'nov'],
@@ -95,6 +105,7 @@ void main() {
       amountPaise: 35000,
       accountId: 'acc_hdfc_cc',
       categoryId: 'cat_custom_coffee',
+      subCategoryId: 'sub_custom_beans',
       title: 'Blue Tokai',
       merchant: 'Blue Tokai',
       paymentMethod: 'card',
@@ -112,6 +123,7 @@ void main() {
             amountPaise: 99900,
             accountId: SeedIds.bankUpiAccount,
             categoryId: const Value('cat_exp_bills'),
+            subCategoryId: const Value('sub_bills_internet'),
             frequency: RecurringFrequencies.monthly,
             nextDueAt: DateTime(2026, 12, 1),
             createdAt: now,
@@ -176,6 +188,8 @@ void main() {
             receivedAt: now,
             parsedType: TransactionTypes.expense,
             parsedAmountPaise: 12000,
+            suggestedCategoryId: const Value('cat_exp_food'),
+            subCategoryId: const Value('sub_food_coffee_snacks'),
             smsHash: 'hash_pending_1',
             createdAt: now,
           ),
@@ -195,8 +209,14 @@ void main() {
 
     final jsonString = await sourceBackup.buildJsonBackupString();
     final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
-    expect(decoded['app'], 'RupeeLedger');
-    expect(decoded['schemaVersion'], 1);
+    expect(decoded['app'], BackupExportService.appIdentifier);
+    expect(decoded['app'], '₹ledger');
+    expect(decoded['schemaVersion'], BackupExportService.backupSchemaVersion);
+    expect(decoded['schemaVersion'], 2);
+
+    final exportedSubCategories =
+        (decoded['tables'] as Map<String, dynamic>)['subCategories'] as List;
+    expect(exportedSubCategories, isNotEmpty);
 
     final exportedSettings =
         ((decoded['tables'] as Map<String, dynamic>)['appSettings'] as List)
@@ -209,6 +229,7 @@ void main() {
     // Import into a brand-new database.
     final summary = await targetBackup.importJsonBackup(jsonString);
     expect(summary.accountsCount, 3);
+    expect(summary.subCategoriesCount, exportedSubCategories.length);
     expect(summary.transactionsCount, 4); // salary, coffee, debt settlement, goal contrib
     expect(summary.recurringRulesCount, 1);
     expect(summary.debtsCount, 1);
@@ -225,11 +246,28 @@ void main() {
         .getSingle();
     expect(restoredCc.currentBalancePaise, -35000);
 
+    final restoredSubCat = await (targetDb.select(targetDb.subCategories)
+          ..where((s) => s.id.equals('sub_custom_beans')))
+        .getSingle();
+    expect(restoredSubCat.name, 'Single Origin Beans');
+    expect(restoredSubCat.categoryId, 'cat_custom_coffee');
+
     final restoredExpense = await (targetDb.select(targetDb.transactions)
           ..where((t) => t.id.equals(expenseTxId)))
         .getSingle();
     expect(restoredExpense.title, 'Blue Tokai');
     expect(restoredExpense.note, 'Pour over beans');
+    expect(restoredExpense.subCategoryId, 'sub_custom_beans');
+
+    final restoredRule = await (targetDb.select(targetDb.recurringRules)
+          ..where((r) => r.id.equals('rec_1')))
+        .getSingle();
+    expect(restoredRule.subCategoryId, 'sub_bills_internet');
+
+    final restoredSms = await (targetDb.select(targetDb.smsQueue)
+          ..where((s) => s.id.equals('sms_pending_1')))
+        .getSingle();
+    expect(restoredSms.subCategoryId, 'sub_food_coffee_snacks');
 
     final restoredIncomeTags = await (targetDb.select(targetDb.transactionTags)
           ..where((t) => t.transactionId.equals(incomeTxId)))
@@ -302,5 +340,136 @@ void main() {
     expect(rows[1][10], 'upi');
     expect(rows[1][11], 'work; reimbursable');
     expect(rows[1][12], 'Client meeting');
+  });
+
+  test('Imports legacy v1 RupeeLedger JSON backup cleanly without subCategories', () async {
+    final nowIso = DateTime(2026, 10, 15, 10, 0).toIso8601String();
+    final v1Payload = jsonEncode({
+      'app': 'RupeeLedger',
+      'schemaVersion': 1,
+      'exportedAt': nowIso,
+      'tables': {
+        'accounts': [
+          {
+            'id': SeedIds.cashAccount,
+            'name': 'Cash',
+            'type': AccountTypes.cash,
+            'openingBalancePaise': 0,
+            'currentBalancePaise': 25000,
+            'includeInNetWorth': true,
+            'isArchived': false,
+            'sortOrder': 0,
+            'createdAt': nowIso,
+            'updatedAt': nowIso,
+          },
+        ],
+        'categories': [
+          {
+            'id': 'cat_exp_food',
+            'name': 'Food & Dining',
+            'type': TransactionTypes.expense,
+            'iconName': 'restaurant',
+            'isDefault': true,
+            'isArchived': false,
+            'sortOrder': 0,
+            'createdAt': nowIso,
+          },
+        ],
+        'transactions': [
+          {
+            'id': 'tx_legacy_1',
+            'type': TransactionTypes.expense,
+            'amountPaise': 15000,
+            'accountId': SeedIds.cashAccount,
+            'categoryId': 'cat_exp_food',
+            'title': 'Legacy Chai',
+            'occurredAt': nowIso,
+            'createdAt': nowIso,
+            'updatedAt': nowIso,
+          },
+        ],
+        'transactionTags': <Map<String, dynamic>>[],
+        'recurringRules': [
+          {
+            'id': 'rec_legacy_1',
+            'title': 'Legacy Sub',
+            'type': TransactionTypes.expense,
+            'amountPaise': 19900,
+            'accountId': SeedIds.cashAccount,
+            'categoryId': 'cat_exp_food',
+            'frequency': RecurringFrequencies.monthly,
+            'nextDueAt': nowIso,
+            'createdAt': nowIso,
+            'updatedAt': nowIso,
+          },
+        ],
+        'debts': <Map<String, dynamic>>[],
+        'debtSettlements': <Map<String, dynamic>>[],
+        'budgets': <Map<String, dynamic>>[],
+        'savingsGoals': <Map<String, dynamic>>[],
+        'goalContributions': <Map<String, dynamic>>[],
+        'smsQueue': [
+          {
+            'id': 'sms_legacy_1',
+            'sender': 'AD-HDFCBK',
+            'rawBody': 'Rs. 150 spent',
+            'receivedAt': nowIso,
+            'parsedType': TransactionTypes.expense,
+            'parsedAmountPaise': 15000,
+            'suggestedAccountId': SeedIds.cashAccount,
+            'suggestedCategoryId': 'cat_exp_food',
+            'status': SmsStatuses.pending,
+            'smsHash': 'legacy_hash_1',
+            'createdAt': nowIso,
+          },
+        ],
+        'appSettings': [
+          {
+            'id': 1,
+            'themeMode': 'light',
+            'currencyCode': 'INR',
+            'defaultAccountId': SeedIds.cashAccount,
+            'pinEnabled': true,
+            'biometricEnabled': true,
+            'autoLockSeconds': 60,
+            'screenshotProtection': false,
+            'smsAutoDetectEnabled': true,
+            'budgetAlertsEnabled': true,
+            'recurringRemindersEnabled': true,
+            'updatedAt': nowIso,
+          },
+        ],
+      },
+    });
+
+    final summary = await targetBackup.importJsonBackup(v1Payload);
+    expect(summary.accountsCount, 1);
+    expect(summary.categoriesCount, 1);
+    expect(summary.subCategoriesCount, 0);
+    expect(summary.transactionsCount, 1);
+    expect(summary.recurringRulesCount, 1);
+
+    final tx = await (targetDb.select(targetDb.transactions)
+          ..where((t) => t.id.equals('tx_legacy_1')))
+        .getSingle();
+    expect(tx.title, 'Legacy Chai');
+    expect(tx.subCategoryId, isNull);
+
+    final rule = await (targetDb.select(targetDb.recurringRules)
+          ..where((r) => r.id.equals('rec_legacy_1')))
+        .getSingle();
+    expect(rule.subCategoryId, isNull);
+
+    final sms = await (targetDb.select(targetDb.smsQueue)
+          ..where((s) => s.id.equals('sms_legacy_1')))
+        .getSingle();
+    expect(sms.subCategoryId, isNull);
+
+    final settings = await (targetDb.select(targetDb.appSettings)
+          ..where((s) => s.id.equals(1)))
+        .getSingle();
+    expect(settings.pinEnabled, isFalse);
+    expect(settings.biometricEnabled, isFalse);
+    expect(settings.themeMode, 'light');
   });
 }
