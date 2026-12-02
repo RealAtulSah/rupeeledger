@@ -172,33 +172,42 @@ class MoreMenuContent extends ConsumerWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 12),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(
-                          value: 'system',
-                          icon: Icon(Icons.brightness_auto_outlined, size: 17),
-                          label: Text('System'),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        style: SegmentedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          visualDensity: VisualDensity.compact,
                         ),
-                        ButtonSegment(
-                          value: 'light',
-                          icon: Icon(Icons.light_mode_outlined, size: 17),
-                          label: Text('Light'),
-                        ),
-                        ButtonSegment(
-                          value: 'dark',
-                          icon: Icon(Icons.dark_mode_outlined, size: 17),
-                          label: Text('Dark'),
-                        ),
-                      ],
-                      selected: {
-                        if (currentThemeMode == 'light' ||
-                            currentThemeMode == 'dark')
-                          currentThemeMode
-                        else
-                          'system',
-                      },
-                      onSelectionChanged: (selection) =>
-                          _updateThemeMode(ref, selection.first),
+                        segments: const [
+                          ButtonSegment(
+                            value: 'system',
+                            label: Text('System', maxLines: 1),
+                          ),
+                          ButtonSegment(
+                            value: 'light',
+                            label: Text('Light', maxLines: 1),
+                          ),
+                          ButtonSegment(
+                            value: 'dark',
+                            label: Text('Dark', maxLines: 1),
+                          ),
+                        ],
+                        selected: {
+                          if (currentThemeMode == 'light' ||
+                              currentThemeMode == 'dark')
+                            currentThemeMode
+                          else
+                            'system',
+                        },
+                        onSelectionChanged: (selection) =>
+                            _updateThemeMode(ref, selection.first),
+                      ),
                     ),
                   ],
                 ),

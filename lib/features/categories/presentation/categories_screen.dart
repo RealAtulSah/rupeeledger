@@ -48,13 +48,17 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
       appBar: AppBar(
         title: const Text('Categories'),
         actions: [
-          IconButton(
-            tooltip: _showArchived ? 'Hide archived' : 'Show archived',
-            onPressed: () => setState(() => _showArchived = !_showArchived),
-            icon: Icon(
-              _showArchived
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: () => setState(() => _showArchived = !_showArchived),
+              icon: Icon(
+                _showArchived
+                    ? Icons.inventory_2
+                    : Icons.inventory_2_outlined,
+                size: 16,
+              ),
+              label: Text(_showArchived ? 'Hide Archived' : 'Archived'),
             ),
           ),
         ],

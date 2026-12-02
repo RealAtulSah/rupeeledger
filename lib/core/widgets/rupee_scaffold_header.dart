@@ -57,20 +57,30 @@ class RupeeScaffoldHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: textTheme.headlineSmall),
+                Text(
+                  title,
+                  style: textTheme.headlineSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
-                  Text(subtitle!, style: textTheme.bodySmall),
+                  Text(
+                    subtitle!,
+                    style: textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ],
             ),
           ),
           if (trailing != null) ...[
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             trailing!,
           ],
           if (shouldShowMenu) ...[
-            SizedBox(width: trailing != null ? 4 : 12),
+            SizedBox(width: trailing != null ? 2 : 8),
             IconButton(
               icon: const Icon(Icons.menu),
               tooltip: 'Menu',

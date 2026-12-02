@@ -472,4 +472,23 @@ void main() {
     expect(settings.biometricEnabled, isFalse);
     expect(settings.themeMode, 'light');
   });
+
+  test('buildPdfReportBytes embeds Roboto TTF font supporting Unicode ₹ glyph', () async {
+    await sourceLedger.createTransaction(
+      type: TransactionTypes.expense,
+      amountPaise: 45000,
+      accountId: SeedIds.bankUpiAccount,
+      categoryId: 'cat_exp_food',
+      title: 'Lunch Bill',
+      occurredAt: DateTime(2026, 12, 2, 13, 0),
+    );
+
+    final bytes = await sourceBackup.buildPdfReportBytes();
+    expect(bytes.length, greaterThan(5000));
+    final header = latin1.decode(bytes.take(5).toList());
+    expect(header, '%PDF-');
+    // Embedded TrueType Roboto font is serialized as FontDescriptor / FontFile2.
+    final rawPdf = latin1.decode(bytes);
+    expect(rawPdf.contains('FontFile2'), isTrue);
+  });
 }

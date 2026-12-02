@@ -61,8 +61,16 @@ class DashboardScreen extends ConsumerWidget {
               ),
               trailing: OutlinedButton.icon(
                 onPressed: () => context.push(AppRoutes.accounts),
-                icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                icon: const Icon(Icons.account_balance_wallet_outlined, size: 16),
                 label: const Text('Accounts'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
             Padding(

@@ -255,7 +255,9 @@ class _QuickAddScreenState extends ConsumerState<QuickAddScreen> {
                             contentPadding: EdgeInsets.zero,
                             dense: true,
                             title: Text(
-                              'Account Transfer (move funds between accounts)',
+                              'Transfer between accounts',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium

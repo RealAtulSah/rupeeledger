@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
@@ -443,12 +444,8 @@ class BackupExportService {
     const expenseRed = PdfColor.fromInt(0xFFB91C1C);
     const transferBlue = PdfColor.fromInt(0xFF1D4ED8);
 
-    final pdf = pw.Document(
-      theme: pw.ThemeData.withFont(
-        base: pw.Font.helvetica(),
-        bold: pw.Font.helveticaBold(),
-      ),
-    );
+    final pdfTheme = await _loadPdfTheme();
+    final pdf = pw.Document(theme: pdfTheme);
 
     final periodLabel = _formatPeriodLabel(startDate, endDate);
     final accountFilterLabel = accountId != null
@@ -827,18 +824,33 @@ class BackupExportService {
     );
   }
 
-  /// Formats integer paise for Helvetica PDF without needing Unicode ₹ glyph.
+  static Future<pw.ThemeData> _loadPdfTheme() async {
+    try {
+      final regularData = await rootBundle.load('assets/fonts/Roboto-Regular.ttf');
+      final boldData = await rootBundle.load('assets/fonts/Roboto-Bold.ttf');
+      return pw.ThemeData.withFont(
+        base: pw.Font.ttf(regularData),
+        bold: pw.Font.ttf(boldData),
+      );
+    } catch (_) {
+      return pw.ThemeData.withFont(
+        base: pw.Font.helvetica(),
+        bold: pw.Font.helveticaBold(),
+      );
+    }
+  }
+
+  /// Formats integer paise with the Unicode ₹ glyph (supported by bundled Roboto).
   static String _pdfInr(
     int amountPaise, {
     bool showSign = false,
     bool isExpense = false,
   }) {
     final effectivePaise = isExpense ? -amountPaise.abs() : amountPaise;
-    final formatted = CurrencyFormatter.formatPaise(
+    return CurrencyFormatter.formatPaise(
       effectivePaise,
       showSign: showSign,
     );
-    return formatted.replaceAll('₹', 'Rs. ');
   }
 
   static String _formatPeriodLabel(DateTime? start, DateTime? end) {
