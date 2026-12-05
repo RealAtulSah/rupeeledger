@@ -253,13 +253,16 @@ void main() {
       matching: find.byType(Scrollable),
     );
     await tester.scrollUntilVisible(
-      find.text('https://atulsah.in'),
+      find.text('Atul Sah'),
       200,
       scrollable: drawerScrollable,
     );
     await pumpFrames(tester, 3);
-    expect(find.text('Developed by Atul Sah'), findsOneWidget);
-    expect(find.text('https://atulsah.in'), findsOneWidget);
+    expect(find.text('Privacy Policy'), findsOneWidget);
+    expect(find.text('Terms of Service'), findsOneWidget);
+    expect(find.text('Delete Account & Data'), findsOneWidget);
+    expect(find.text('Developed by '), findsOneWidget);
+    expect(find.text('Atul Sah'), findsOneWidget);
 
     // Close drawer before checking dark theme switch.
     Navigator.of(tester.element(find.byType(MoreDrawer))).pop();

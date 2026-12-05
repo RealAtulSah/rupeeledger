@@ -60,6 +60,12 @@ class MoreMenuContent extends ConsumerWidget {
   static const MethodChannel _launcherChannel =
       MethodChannel('com.rupeeledger.app/launcher');
   static const String _developerUrl = 'https://atulsah.in';
+  static const String _privacyPolicyUrl =
+      'https://atulsah.in/apps/rupeeledger/privacy-policy';
+  static const String _termsUrl =
+      'https://atulsah.in/apps/rupeeledger/terms';
+  static const String _deleteAccountUrl =
+      'https://atulsah.in/apps/rupeeledger/delete-account';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -213,6 +219,41 @@ class MoreMenuContent extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 20),
+              Text(
+                'Legal & Support',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: 8),
+              FlatCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    _NavRow(
+                      icon: Icons.privacy_tip_outlined,
+                      title: 'Privacy Policy',
+                      subtitle: 'Read offline-first privacy commitments',
+                      onTap: () =>
+                          _openExternalUrl(context, _privacyPolicyUrl),
+                    ),
+                    Divider(height: 1, color: colors.border),
+                    _NavRow(
+                      icon: Icons.description_outlined,
+                      title: 'Terms of Service',
+                      subtitle: 'App usage terms and conditions',
+                      onTap: () => _openExternalUrl(context, _termsUrl),
+                    ),
+                    Divider(height: 1, color: colors.border),
+                    _NavRow(
+                      icon: Icons.delete_outline,
+                      title: 'Delete Account & Data',
+                      subtitle: 'Instructions for deleting data',
+                      onTap: () =>
+                          _openExternalUrl(context, _deleteAccountUrl),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
               FlatCard(
                 child: Row(
                   children: [
@@ -256,45 +297,32 @@ class MoreMenuContent extends ConsumerWidget {
                   horizontal: 14,
                   vertical: 12,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      'Developed by Atul Sah',
-                      style: Theme.of(context).textTheme.titleSmall,
+                      'Developed by ',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
                     ),
-                    const SizedBox(height: 4),
                     InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: () => _openDeveloperUrl(context),
+                      borderRadius: BorderRadius.circular(4),
+                      onTap: () => _openExternalUrl(context, _developerUrl),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                _developerUrl,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(
-                                      color: colors.transfer,
-                                      fontWeight: FontWeight.w600,
-                                      decoration: TextDecoration.underline,
-                                      decorationColor: colors.transfer,
-                                    ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.open_in_new,
-                              size: 14,
-                              color: colors.transfer,
-                            ),
-                          ],
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 2,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          'Atul Sah',
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: colors.transfer,
+                                    fontWeight: FontWeight.w700,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: colors.transfer,
+                                  ),
                         ),
                       ),
                     ),
@@ -308,18 +336,18 @@ class MoreMenuContent extends ConsumerWidget {
     );
   }
 
-  Future<void> _openDeveloperUrl(BuildContext context) async {
+  Future<void> _openExternalUrl(BuildContext context, String url) async {
     try {
       await _launcherChannel.invokeMethod<void>(
         'openUrl',
-        <String, String>{'url': _developerUrl},
+        <String, String>{'url': url},
       );
     } catch (_) {
-      await Clipboard.setData(const ClipboardData(text: _developerUrl));
+      await Clipboard.setData(ClipboardData(text: url));
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Copied $_developerUrl to clipboard'),
+        SnackBar(
+          content: Text('Copied $url to clipboard'),
         ),
       );
     }
